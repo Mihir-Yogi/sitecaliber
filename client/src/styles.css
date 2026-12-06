@@ -60,19 +60,24 @@ h1 em {
   position: relative; display: inline-flex; align-items: center; gap: 10px; border: 0; cursor: pointer;
   background: #111; color: #fff; font: 500 13.5px/1 Inter, system-ui, sans-serif; letter-spacing: -0.005em;
   padding: 4px 4px 4px 18px; border-radius: 999px; transition: background .35s;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
-.cta-btn:hover { background: #000; }
 .cta-label { position: relative; display: block; height: 1.2em; line-height: 1.2; overflow: hidden; }
 .cta-label > span { display: block; transition: transform .55s cubic-bezier(.65, 0, .25, 1); }
-.cta-btn:hover .cta-label > span { transform: translateY(-100%); }
 .cta-icon {
   position: relative; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
   background: rgba(255, 255, 255, .14); color: #fff; overflow: hidden; transition: background .35s;
 }
 .cta-icon svg { transition: transform .5s cubic-bezier(.65, 0, .25, 1); }
-.cta-btn:hover .cta-icon { background: rgba(255, 255, 255, .22); }
-.cta-btn:hover .cta-icon svg { transform: translateX(3px); }
 .cta-btn:active { transform: scale(.98); }
+/* Hover effects only where there is a real pointer; on phones a tap would
+   leave them stuck on. */
+@media (hover: hover) {
+  .cta-btn:hover { background: #000; }
+  .cta-btn:hover .cta-label > span { transform: translateY(-100%); }
+  .cta-btn:hover .cta-icon { background: rgba(255, 255, 255, .22); }
+  .cta-btn:hover .cta-icon svg { transform: translateX(3px); }
+}
 .cta-btn:focus-visible, .lg-opt:focus-visible, nav a:focus-visible {
   outline: 2px solid #111; outline-offset: 3px;
 }
@@ -81,7 +86,7 @@ h1 em {
    over a CSS frost, with three black pill buttons. */
 .lg-backdrop {
   position: fixed; inset: 0; z-index: 50; display: grid; place-items: safe center; padding: 16px;
-  overflow-y: auto; overscroll-behavior: contain; /* short screens: scroll the card, never cut it off */
+  overflow-y: auto; /* short screens: scroll the card, never cut it off; otherwise a scroll here moves the page (and closes the card) */
   background: rgba(247, 247, 245, .3); visibility: hidden;
 }
 .lg-panel {

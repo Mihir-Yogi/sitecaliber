@@ -168,19 +168,22 @@ export default function Showcase({ items, work }) {
       onHoverEnd: () => gsap.to(state, { slow: 1, duration: 1.2, ease: 'power2.out', overwrite: 'auto' }),
     });
 
-    let running = false; // ticker attached (wall in view)
+    let running = false; // ticker attached
+    let visible = false; // wall on screen
 
-    // Scrolling the page gives the wall a push in the same direction. Each
-    // nudge is capped and fades out through the inertia in tick(), so fast
-    // scrolling stays smooth instead of jumping.
+    // Scrolling the page gives the wall a push in the same direction, in
+    // proportion to how fast the page moves (never more than about 7x its own
+    // drift). The push eases towards that speed rather than piling up, then
+    // fades out through the inertia in tick(), so a hard swipe on a phone
+    // can't fling it.
     const push = ScrollTrigger.create({
       trigger: section.current,
       start: 'top bottom',
       end: 'bottom top',
       onUpdate: (self) => {
-        if (!running || state.dragging || reduced()) return;
-        const nudge = gsap.utils.clamp(-90, 90, self.getVelocity() * 0.05);
-        state.vel = gsap.utils.clamp(-900, 900, state.vel + nudge);
+        if (!visible || state.dragging || reduced()) return;
+        const target = gsap.utils.clamp(-240, 240, self.getVelocity() * 0.08);
+        state.vel += (target - state.vel) * 0.25;
       },
     });
 
@@ -203,21 +206,26 @@ export default function Showcase({ items, work }) {
         });
 
     // Move only while the wall is in view. Coming into view it picks up from
-    // where it stopped and eases up to speed; leaving, it stops and waits.
+    // where it stopped and eases up to speed; leaving, it eases to a stop and
+    // waits. Each change cancels the other's easing outright, and the motor is
+    // only switched off if the wall is still out of view when the stop ends,
+    // so quick scrolling up and down can never leave it frozen on screen.
     const io = new IntersectionObserver(
       ([e]) => {
-        if (e.isIntersecting) {
+        visible = e.isIntersecting;
+        gsap.killTweensOf(state, 'run,vel');
+        if (visible) {
           if (!running) gsap.ticker.add(tick);
           running = true;
-          gsap.to(state, { run: 1, duration: 2.2, ease: 'power2.inOut', overwrite: 'auto' });
+          gsap.to(state, { run: 1, duration: 1.6, ease: 'power2.inOut' });
         } else if (running) {
           gsap.to(state, {
             run: 0,
             vel: 0,
             duration: 0.8,
             ease: 'power2.out',
-            overwrite: 'auto',
             onComplete: () => {
+              if (visible) return;
               running = false;
               gsap.ticker.remove(tick);
             },

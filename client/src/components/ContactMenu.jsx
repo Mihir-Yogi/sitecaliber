@@ -75,14 +75,6 @@ export default function ContactMenu({ label, contact = {}, onTouch = () => {} })
 
   const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // Keep the page still while the card is open, so the button it came from
-  // (and shrinks back into) stays put. The gutter stops a layout jump.
-  const lockScroll = (on) => {
-    const html = document.documentElement.style;
-    html.overflow = on ? 'hidden' : '';
-    html.scrollbarGutter = on ? 'stable' : '';
-  };
-
   // Pin the panel to a screen rectangle so it can be morphed freely.
   const pin = (panel, r, radius) =>
     gsap.set(panel, { position: 'fixed', margin: 0, left: r.left, top: r.top, width: r.width, height: r.height, borderRadius: radius });
@@ -104,7 +96,6 @@ export default function ContactMenu({ label, contact = {}, onTouch = () => {} })
     body.style.width = `${to.width}px`; // no reflow while the card grows
     pin(panel, from, from.height / 2);
     btn.current.style.visibility = 'hidden';
-    lockScroll(true);
 
     const tl = gsap.timeline({
       defaults: { ease: 'power3.inOut' },
@@ -138,10 +129,16 @@ export default function ContactMenu({ label, contact = {}, onTouch = () => {} })
       }
     };
     document.addEventListener('keydown', onKey);
+
+    // Scrolling the page closes the card: it shrinks back into the button,
+    // following it as it moves. A few pixels of drift don't count.
+    const y0 = window.scrollY;
+    const onScroll = () => Math.abs(window.scrollY - y0) > 6 && close();
+    window.addEventListener('scroll', onScroll, { passive: true });
     return () => {
       document.removeEventListener('keydown', onKey);
       tl.kill();
-      lockScroll(false);
+      window.removeEventListener('scroll', onScroll);
       if (btn.current) btn.current.style.visibility = '';
     };
   }, [open]);
