@@ -1,0 +1,19 @@
+{
+  "name": "sitecaliber",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "SITECALIBER: MERN landing site with a live dot-matrix hands hero",
+  "workspaces": [
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "dev": "concurrently -n api,web -c cyan,magenta \"npm run dev -w server\" \"npm run dev -w client\"",
+    "build": "npm run build -w client",
+    "start": "npm run start -w server"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
