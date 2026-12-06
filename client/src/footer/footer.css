@@ -35,7 +35,8 @@
 
 /* Brand, links and contact */
 .ft-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1.2fr); gap: 32px; }
-.ft-logo { display: inline-flex; align-items: center; gap: 9px; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; color: #fff; text-decoration: none; }
+.ft-logo { display: inline-flex; }
+.ft-logo img { display: block; height: 26px; width: auto; }
 .ft-brand p { margin-top: 14px; font-size: 14px; line-height: 1.55; color: #a9a9a3; max-width: 30ch; }
 .ft-h { font-size: 11px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; color: #7d7d78; margin-bottom: 14px; }
 .ft-col ul { list-style: none; display: grid; gap: 10px; }
@@ -46,14 +47,9 @@
 @media (hover: hover) { .ft-col li a:hover { color: #fff; background-size: 100% 1px; } }
 .ft a:focus-visible, .ft button:focus-visible { outline: 1.5px dashed #fff; outline-offset: 3px; border-radius: 4px; }
 
-/* Large wordmark, each letter rises out of its own mask. */
-.ft-word {
-  display: flex; justify-content: space-between; margin-top: clamp(56px, 8vw, 120px);
-  font-size: clamp(44px, 14.6vw, 212px); font-weight: 600; line-height: .8; letter-spacing: -0.06em; color: #fff;
-  user-select: none;
-}
-.ft-cl { display: block; overflow: hidden; padding-bottom: .06em; }
-.ft-ch { display: block; }
+/* Large official wordmark, full width, rising out of its own mask. */
+.ft-word { margin-top: clamp(56px, 8vw, 120px); overflow: hidden; user-select: none; }
+.ft-wm { display: block; width: 100%; height: auto; }
 
 .ft-base {
   display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;

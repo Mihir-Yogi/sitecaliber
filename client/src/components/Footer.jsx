@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
-import { BrandMark } from './Nav.jsx';
 import { glideTo } from '../motion/scroll.js';
 import '../footer/footer.css';
 
@@ -55,7 +54,7 @@ export default function Footer({ data, brand = 'SITECALIBER', contact = {} }) {
       offs.push(onFirstView(el.querySelector('.ft-cta'), top));
 
       const word = gsap.timeline({ paused: true });
-      word.from('.ft-ch', { yPercent: 105, duration: 1.2, ease: 'expo.out', stagger: 0.045 })
+      word.fromTo('.ft-wm', { yPercent: 110, clipPath: 'inset(0% 100% 0% 0%)' }, { yPercent: 0, clipPath: 'inset(0% 0% 0% 0%)', duration: 1.4, ease: 'expo.out' })
         .from('.ft-base > *', { autoAlpha: 0, y: 10, duration: 0.8, ease: 'power2.out', stagger: 0.08 }, 0.5);
       offs.push(onFirstView(el.querySelector('.ft-word'), word, '0px'));
     }, el);
@@ -125,8 +124,7 @@ export default function Footer({ data, brand = 'SITECALIBER', contact = {} }) {
         <div className="ft-grid">
           <div className="ft-col ft-brand">
             <a className="ft-logo" href="/" aria-label={`${brand} home`}>
-              <BrandMark />
-              {brand}
+              <img src="/logo/sitecaliber-horizontal-reversed.svg" alt="" width="128" height="28" />
             </a>
             <p>{data.blurb}</p>
           </div>
@@ -164,12 +162,9 @@ export default function Footer({ data, brand = 'SITECALIBER', contact = {} }) {
           </div>
         </div>
 
+        {/* The official wordmark (from the logo kit), rising out of a mask. */}
         <div className="ft-word" aria-hidden="true">
-          {[...brand].map((ch, i) => (
-            <span key={i} className="ft-cl">
-              <span className="ft-ch">{ch}</span>
-            </span>
-          ))}
+          <img className="ft-wm" src="/logo/sitecaliber-wordmark-reversed.svg" alt="" width="627" height="63" />
         </div>
 
         <div className="ft-base">

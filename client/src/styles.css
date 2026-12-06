@@ -20,10 +20,8 @@ nav {
   padding-top: 36px; font-size: 13.5px;
 }
 nav a { text-decoration: none; }
-.brand {
-  display: inline-flex; align-items: center; gap: 8px; margin-right: 10px;
-  font-weight: 600; font-size: 15px; letter-spacing: -0.01em; color: var(--ink);
-}
+.brand { display: inline-flex; align-items: center; margin-right: 10px; }
+.brand img { display: block; height: 28px; width: auto; }
 .link { color: #3a3a3a; transition: color 0.2s; }
 .link:hover { color: #333; }
 /* "Get an estimate": an outlined pill, so it never competes with the
