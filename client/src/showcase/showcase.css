@@ -1,5 +1,5 @@
 /* ---------- Curved project wall ---------- */
-.sc { position: relative; overflow: hidden; padding: clamp(8px, 1.5vw, 24px) 0 clamp(64px, 8vw, 110px); }
+.sc { position: relative; overflow: hidden; padding: clamp(8px, 1.5vw, 24px) 0 clamp(24px, 3.5vw, 56px); }
 .sc-stage {
   position: relative; width: 100%; perspective-origin: 50% 0; overflow: hidden;
   cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none;

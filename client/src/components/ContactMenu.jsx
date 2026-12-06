@@ -206,7 +206,7 @@ export default function ContactMenu({ label, contact = {}, onTouch = () => {} })
   const TILT = { phone: -14, whatsapp: 10, mail: -8 };
   function hover(el, on) {
     const key = el.querySelector('.lg-ico').dataset.key;
-    gsap.to(el, { yPercent: on ? -4 : 0, backgroundColor: on ? '#000' : '#111', duration: 0.35, ease: 'power2.out', overwrite: 'auto' });
+    gsap.to(el, { yPercent: on ? -4 : 0, backgroundColor: on ? '#333' : '#222', duration: 0.35, ease: 'power2.out', overwrite: 'auto' });
     gsap.to(el.querySelector('.lg-ico'), {
       scale: on ? 1.1 : 1, rotation: on ? TILT[key] : 0,
       duration: on ? 0.6 : 0.4, ease: on ? 'back.out(3)' : 'power2.out', overwrite: 'auto',

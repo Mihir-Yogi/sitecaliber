@@ -1,0 +1,157 @@
+/* ---------- Services: website cost estimator ---------- */
+.sv { position: relative; padding-bottom: clamp(72px, 9vw, 140px); }
+/* How it works above already leaves room, so the heading needs less on top. */
+.sv .sc-head { padding-top: clamp(8px, 2vw, 32px); }
+
+.es {
+  width: min(1180px, calc(100% - 40px)); margin: 0 auto;
+  display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 80px); align-items: start;
+}
+
+/* Numbered steps, split by hairlines. */
+.es-step { border: 0; margin: 0; padding: 0 0 clamp(26px, 3vw, 40px); min-width: 0; }
+.es-step + .es-step { padding-top: clamp(26px, 3vw, 40px); border-top: 1px solid #e4e4df; }
+.es-h { display: flex; align-items: baseline; gap: 14px; width: 100%; padding: 0; margin-bottom: 18px; }
+.es-n { font-size: 12px; font-weight: 500; letter-spacing: .12em; color: var(--sub); font-variant-numeric: tabular-nums; }
+.es-t { font-size: clamp(22px, 2.2vw, 30px); font-weight: 500; letter-spacing: -0.035em; line-height: 1.15; }
+.es-run { display: none; }
+
+/* 01 — type: one segmented control */
+.es-seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 4px; border-radius: 999px; background: rgba(0, 0, 0, .05); }
+.es-seg-b {
+  padding: 12px 10px; border: 0; border-radius: 999px; background: none; color: #444;
+  font: 500 14.5px/1.2 Inter, system-ui, sans-serif; cursor: pointer; white-space: nowrap;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: background-color .3s, color .3s;
+}
+.es-seg-b.is-on { background: #222; color: #fff; }
+@media (hover: hover) { .es-seg-b:not(.is-on):hover { color: #222; } }
+.es-seg-b:focus-visible { outline: 1.5px dashed #222; outline-offset: 2px; }
+.es-desc { margin-top: 12px; font-size: 14px; color: #3a3a3a; }
+.es-inc { margin-top: 6px; font-size: 13px; line-height: 1.55; color: var(--sub); }
+.es-inc b { font-weight: 500; color: #3a3a3a; }
+
+/* 02 — pages: count and slider on one line */
+.es-pages { display: flex; align-items: center; gap: 14px; }
+.es-pm {
+  width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; flex: none;
+  border: 1px solid #cfcfca; background: none; color: #222; cursor: pointer;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: border-color .25s, opacity .25s;
+}
+.es-pm:disabled { opacity: .35; cursor: default; }
+@media (hover: hover) { .es-pm:not(:disabled):hover { border-color: #222; } }
+.es-pm:focus-visible { outline: 1.5px dashed #222; outline-offset: 2px; }
+.es-count { min-width: 96px; text-align: center; font-size: 14px; color: var(--sub); white-space: nowrap; }
+.es-count strong { font-size: 32px; font-weight: 500; letter-spacing: -0.05em; color: #222; font-variant-numeric: tabular-nums; margin-right: 3px; }
+
+.es-range {
+  -webkit-appearance: none; appearance: none; flex: 1; min-width: 0; height: 28px; margin: 0 0 0 10px; background: none; cursor: pointer;
+  touch-action: pan-y;
+}
+.es-range::-webkit-slider-runnable-track {
+  height: 3px; border-radius: 3px; background: linear-gradient(#222, #222) 0 / var(--p, 0%) 100% no-repeat, #dcdcd6;
+}
+.es-range::-moz-range-track { height: 3px; border-radius: 3px; background: #dcdcd6; }
+.es-range::-moz-range-progress { height: 3px; border-radius: 3px; background: #222; }
+.es-range::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 22px; height: 22px; margin-top: -9.5px; border-radius: 50%;
+  background: #fff; border: 1.5px solid #222; transition: transform .2s;
+}
+.es-range::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 1.5px solid #222; }
+.es-range:active::-webkit-slider-thumb { transform: scale(1.15); }
+.es-range:focus-visible { outline: 1.5px dashed #222; outline-offset: 4px; border-radius: 6px; }
+.es-hint { margin-top: 10px; font-size: 13px; line-height: 1.5; color: var(--sub); }
+
+/* 03 / 04 — selectable chips */
+.es-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.es-chip {
+  display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px 8px 8px;
+  border: 1px solid #d9d9d3; border-radius: 999px; background: none; color: #222;
+  font: 500 14px/1.2 Inter, system-ui, sans-serif; letter-spacing: -0.01em; text-align: left; cursor: pointer;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  transition: background-color .25s, border-color .25s, color .25s;
+}
+.es-mark {
+  width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; flex: none;
+  background: rgba(0, 0, 0, .06); color: #222; transition: background-color .25s, color .25s;
+}
+.es-chip.is-on { background: #222; border-color: #222; color: #fff; }
+.es-chip.is-on .es-mark { background: #fff; color: #222; }
+.es-chip.is-locked { background: #fff; border-color: #222; color: #222; cursor: default; }
+.es-chip.is-locked .es-mark { background: #222; color: #fff; }
+.es-chip small {
+  padding: 2px 7px; border-radius: 999px; background: rgba(0, 0, 0, .07);
+  font-size: 11px; font-weight: 500; letter-spacing: .02em; color: #444;
+}
+.es-chip.is-on:not(.is-locked) small { background: rgba(255, 255, 255, .18); color: #fff; }
+.es-chip-note { font-weight: 400; opacity: .6; }
+@media (hover: hover) { .es-chip:not(.is-on):hover { border-color: #222; } }
+.es-chip:focus-visible { outline: 1.5px dashed #222; outline-offset: 2px; }
+
+/* Note shown in the features step after the website type changes. */
+.es-notice {
+  margin: -4px 0 14px; padding: 11px 14px; border-radius: 12px; border: 1px dashed #d4d4ce;
+  font-size: 13px; line-height: 1.5; color: #4a4a4a;
+}
+.es-notice b { color: #222; font-weight: 600; }
+
+/* The estimate */
+.es-sum {
+  position: sticky; top: 96px; padding: clamp(22px, 2.4vw, 32px);
+  background: #fff; border: 1px solid #e4e4df; border-radius: 22px;
+}
+.es-label { font-size: 11px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; color: var(--sub); }
+.es-total { margin-top: 10px; }
+.es-total strong {
+  font-size: clamp(44px, 4.4vw, 60px); font-weight: 500; line-height: 1; letter-spacing: -0.05em; font-variant-numeric: tabular-nums;
+}
+.es-total::after {
+  content: '*'; font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-size: 28px; vertical-align: top; margin-left: 2px; color: var(--sub);
+}
+.es-based { margin-top: 10px; font-size: 13.5px; line-height: 1.5; color: #5f5f5f; }
+.es-based b { color: #222; font-weight: 600; }
+
+.es-pick { display: grid; gap: 12px; margin-top: 18px; padding-top: 16px; border-top: 1px solid #ecece7; }
+.es-pick div { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 10px; }
+.es-pick dt { font-size: 11px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; color: var(--sub); padding-top: 2px; }
+.es-pick dd { margin: 0; font-size: 14px; line-height: 1.5; color: #2a2a2a; }
+
+.es-note {
+  margin-top: 18px; padding: 14px 16px; display: grid; grid-template-columns: 15px 1fr; gap: 10px;
+  border-radius: 14px; background: #f4f3ee; font-size: 13px; line-height: 1.5; color: #4a4a4a;
+}
+.es-note svg { margin-top: 2px; color: #222; }
+.es-note b { color: #222; font-weight: 600; }
+
+.es-send {
+  margin-top: 18px; display: flex; align-items: center; justify-content: center; gap: 10px;
+  padding: 15px 22px; border-radius: 999px; background: #222; color: #fff;
+  font-size: 15px; font-weight: 500; text-decoration: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  transition: transform .25s cubic-bezier(.2, .8, .2, 1), background-color .25s;
+}
+.es-send-ico { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #25d366; color: #fff; flex: none; }
+@media (hover: hover) { .es-send:hover { transform: translateY(-2px); background: #333; } }
+.es-send:active { transform: scale(.98); }
+.es-mail { display: block; margin-top: 12px; text-align: center; font-size: 13.5px; color: var(--sub); text-decoration: underline; text-underline-offset: 3px; }
+.es-mail:hover { color: #222; }
+
+/* ---------- Phones and small tablets ---------- */
+@media (max-width: 899px) {
+  .es { grid-template-columns: minmax(0, 1fr); width: min(560px, calc(100% - 32px)); gap: 4px; }
+  .es-step { padding-bottom: 22px; }
+  .es-step + .es-step { padding-top: 22px; }
+  .es-h { align-items: center; margin-bottom: 14px; }
+  .es-t { font-size: 20px; }
+  .es-seg { grid-template-columns: 1.4fr 1fr 1.1fr; }
+  .es-seg-b { padding: 11px 4px; font-size: 13px; }
+  .es-chips { gap: 6px; }
+  .es-chip { padding: 6px 12px 6px 6px; font-size: 13px; gap: 6px; }
+  .es-mark { width: 20px; height: 20px; }
+  .es-count strong { font-size: 26px; }
+  .es-count { min-width: 76px; }
+  .es-range { margin-left: 4px; }
+  /* A running estimate beside each step heading, so nobody has to scroll to see it. */
+  .es-run { display: flex; flex-direction: column; align-items: flex-end; margin-left: auto; line-height: 1.1; }
+  .es-run small { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--sub); }
+  .es-run b { font-size: 15px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .es-sum { position: static; margin-top: 8px; }
+}

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import Lead from '../models/Lead.js';
 import { isConnected } from '../db.js';
 import { content } from '../content.js';
+import reviews from './reviews.js';
 
 const router = Router();
 const memoryLeads = [];
@@ -12,6 +13,7 @@ router.get('/health', (_req, res) => {
 });
 
 router.get('/content', (_req, res) => res.json(content));
+router.use('/reviews', reviews);
 
 router.post('/leads', async (req, res) => {
   const name = String(req.body?.name ?? '').trim();

@@ -4,10 +4,27 @@ import Nav from './components/Nav.jsx';
 import DotHands from './components/DotHands.jsx';
 import ContactMenu from './components/ContactMenu.jsx';
 import Showcase from './components/Showcase.jsx';
+import Founder from './components/Founder.jsx';
+import Process from './components/Process.jsx';
+import Services from './components/Services.jsx';
+import Inquiry from './components/Inquiry.jsx';
+import Reviews from './components/Reviews.jsx';
+import Footer from './components/Footer.jsx';
+import { smoothAnchors, keepTriggersFresh } from './motion/scroll.js';
 
 export default function App() {
   const [content, setContent] = useState(defaultContent);
   const [touch, setTouch] = useState(false);
+
+  // GSAP glide for in-page links, and scroll reveals kept in step with the layout.
+  useEffect(() => {
+    const a = smoothAnchors();
+    const b = keepTriggersFresh();
+    return () => {
+      a();
+      b();
+    };
+  }, []);
 
   useEffect(() => {
     const ctrl = new AbortController();
@@ -38,7 +55,13 @@ export default function App() {
       </section>
 
       {content.showcase?.length > 0 && <Showcase items={content.showcase} work={content.work} />}
+      {content.founder && <Founder data={content.founder} contact={content.contact} />}
+      {content.process && <Process data={content.process} />}
+      {content.services && <Services data={content.services} contact={content.contact} />}
+      {content.reviews && <Reviews data={content.reviews} />}
+      {content.inquiry && <Inquiry data={content.inquiry} contact={content.contact} plans={content.services?.plans || []} />}
 
+      {content.footer && <Footer data={content.footer} brand={content.brand} contact={content.contact} />}
     </main>
   );
 }
