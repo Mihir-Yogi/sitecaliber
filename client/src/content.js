@@ -5,6 +5,14 @@ export const defaultContent = {
   headline: { muted: 'Your business,', strong: 'connected to', accent: 'technology.' },
   subline: 'Websites and tools that bring you more customers.',
   cta: "Let's connect",
+  // Shown when "Let's connect" is pressed. Leave a value empty to hide that option.
+  // Numbers with country code, e.g. '+91 98765 43210'.
+  contact: {
+    whatsapp: '+91 73832 96446',
+    phone: '+91 73832 96446',
+    email: 'work.mihiryogi@gmail.com',
+    message: "Hi, I'd like to talk about a website for my business.",
+  },
 
   // Heading above the project wall: a short tagline, a headline with one
   // serif-italic accent word, and a single subtitle.

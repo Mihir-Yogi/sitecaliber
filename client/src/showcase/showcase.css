@@ -3,6 +3,7 @@
 .sc-stage {
   position: relative; width: 100%; perspective-origin: 50% 0; overflow: hidden;
   cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none;
+  -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
 }
 .sc-stage.grabbing { cursor: grabbing; }
 

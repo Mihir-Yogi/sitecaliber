@@ -50,7 +50,9 @@ export default function Showcase({ items, work }) {
   useEffect(() => {
     const st = stage.current;
     const els = [...st.querySelectorAll('.sc-col')];
-    const state = { offset: 0, vel: 0, speed: reduced() ? 0 : AUTO_SPEED, dragging: false };
+    // offset never resets, so the wall always carries on from where it stopped.
+    // run eases 0 -> 1 when the wall comes into view; slow drops under the cursor.
+    const state = { offset: 0, vel: 0, run: 0, slow: 1, dragging: false };
     let R = 1;
     let L = 1;
     let pos = []; // arc position (px) of each column's centre
@@ -73,9 +75,22 @@ export default function Showcase({ items, work }) {
         if (R * Math.sin(a) * k >= W / 2 + h * 0.5) break;
         edge = k;
       }
-      st.style.height = `${Math.ceil(h * edge)}px`;
+      // Cut the bottom along the cylinder's true curve, a little above the
+      // columns' ends, so it reads as one clean arc instead of flat steps.
+      const cut = h * (phone ? 0.95 : 0.955);
+      const H = Math.ceil(cut * edge) + 2;
+      st.style.height = `${H}px`;
+      const pts = [];
+      for (let a = -1.3; a <= 1.3001; a += 0.01) {
+        const k = P / (P - R * (1 - Math.cos(a)));
+        pts.push(`${(W / 2 + R * Math.sin(a) * k).toFixed(1)},${(cut * k).toFixed(1)}`);
+      }
+      const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${W} ${H}' preserveAspectRatio='none'><path d='M${-W},0H${2 * W}V${H}L${pts.reverse().join('L')}L${-W},${H}Z'/></svg>`;
+      const mask = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+      st.style.webkitMaskImage = mask;
+      st.style.maskImage = mask;
       // Tuck the line under the wall up into the curve's dip.
-      const dip = h * (edge - 1);
+      const dip = cut * (edge - 1);
       section.current.style.setProperty('--dip', `${Math.round(dip)}px`);
       let s = 0;
       pos = els.map((el) => {
@@ -110,7 +125,8 @@ export default function Showcase({ items, work }) {
     function tick(_time, deltaMs) {
       const dt = Math.min(deltaMs / 1000, 0.05);
       if (!state.dragging) {
-        state.offset += (state.speed + state.vel) * dt;
+        const speed = reduced() ? 0 : AUTO_SPEED * state.run * state.slow;
+        state.offset += (speed + state.vel) * dt;
         state.vel *= Math.pow(0.94, dt * 60);
       }
       render();
@@ -124,42 +140,50 @@ export default function Showcase({ items, work }) {
       type: 'pointer,touch',
       dragMinimum: 3,
       lockAxis: true,
+      // A touch only becomes a drag once the finger moves sideways, so
+      // scrolling the page over the wall on a phone keeps it moving.
       onPress: () => {
         moved.current = 0;
-        state.dragging = true;
-        state.vel = 0;
-        st.classList.add('grabbing');
       },
       onDrag: (self) => {
+        if (!state.dragging) {
+          if (self.axis !== 'x') return;
+          state.dragging = true;
+          state.vel = 0;
+          st.classList.add('grabbing');
+        }
         moved.current += Math.abs(self.deltaX);
         state.offset -= self.deltaX * 1.1;
       },
       onRelease: (self) => {
+        if (!state.dragging) return;
         state.dragging = false;
         state.vel = gsap.utils.clamp(-2400, 2400, -self.velocityX * 1.1);
         st.classList.remove('grabbing');
       },
-      onHover: () => !reduced() && gsap.to(state, { speed: 8, duration: 0.8, ease: 'power2.out' }),
-      onHoverEnd: () => !reduced() && gsap.to(state, { speed: AUTO_SPEED, duration: 1.2, ease: 'power2.out' }),
+      // Slow down under a mouse only; on touch a hover is just a scroll.
+      onHover: (self) =>
+        self.event.pointerType === 'mouse' &&
+        gsap.to(state, { slow: 0.25, duration: 0.8, ease: 'power2.out', overwrite: 'auto' }),
+      onHoverEnd: () => gsap.to(state, { slow: 1, duration: 1.2, ease: 'power2.out', overwrite: 'auto' }),
     });
 
-    // Scrolling the page gives the wall a little push in the same direction.
+    let running = false; // ticker attached (wall in view)
+
+    // Scrolling the page gives the wall a push in the same direction. Each
+    // nudge is capped and fades out through the inertia in tick(), so fast
+    // scrolling stays smooth instead of jumping.
     const push = ScrollTrigger.create({
       trigger: section.current,
       start: 'top bottom',
       end: 'bottom top',
       onUpdate: (self) => {
-        if (!state.dragging && !reduced()) state.vel += self.getVelocity() * 0.05;
+        if (!running || state.dragging || reduced()) return;
+        const nudge = gsap.utils.clamp(-90, 90, self.getVelocity() * 0.05);
+        state.vel = gsap.utils.clamp(-900, 900, state.vel + nudge);
       },
     });
 
-    // First time it comes into view, the screens swing round into place.
-    const intro = gsap.from(state, {
-      offset: -L * 0.18,
-      duration: reduced() ? 0 : 2.4,
-      ease: 'expo.out',
-      scrollTrigger: { trigger: section.current, start: 'top 85%', once: true },
-    });
     const fade = gsap.fromTo(
       st,
       { autoAlpha: 0 },
@@ -178,17 +202,30 @@ export default function Showcase({ items, work }) {
           scrollTrigger: { trigger: head.current, start: 'top 88%', once: true },
         });
 
-    // Keep ticking only while the wall is on screen.
-    let running = false;
-    const io = new IntersectionObserver(([e]) => {
-      if (e.isIntersecting && !running) {
-        gsap.ticker.add(tick);
-        running = true;
-      } else if (!e.isIntersecting && running) {
-        gsap.ticker.remove(tick);
-        running = false;
-      }
-    });
+    // Move only while the wall is in view. Coming into view it picks up from
+    // where it stopped and eases up to speed; leaving, it stops and waits.
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e.isIntersecting) {
+          if (!running) gsap.ticker.add(tick);
+          running = true;
+          gsap.to(state, { run: 1, duration: 2.2, ease: 'power2.inOut', overwrite: 'auto' });
+        } else if (running) {
+          gsap.to(state, {
+            run: 0,
+            vel: 0,
+            duration: 0.8,
+            ease: 'power2.out',
+            overwrite: 'auto',
+            onComplete: () => {
+              running = false;
+              gsap.ticker.remove(tick);
+            },
+          });
+        }
+      },
+      { threshold: 0.3 }
+    );
     io.observe(st);
 
     const ro = new ResizeObserver(() => {
@@ -203,8 +240,7 @@ export default function Showcase({ items, work }) {
       ro.disconnect();
       drag.kill();
       push.kill();
-      intro.scrollTrigger?.kill();
-      intro.kill();
+      gsap.killTweensOf(state);
       fade.scrollTrigger?.kill();
       fade.kill();
       headIn?.scrollTrigger?.kill();

@@ -20,5 +20,5 @@ export default function DotHands({ touch }) {
     hands.current?.setTouch(touch);
   }, [touch]);
 
-  return <canvas id="hands" ref={ref} aria-hidden="true" />;
+  return <canvas id="hands" ref={ref} data-touch={touch ? "on" : "off"} aria-hidden="true" />;
 }

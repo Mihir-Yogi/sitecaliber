@@ -54,13 +54,6 @@ h1 em {
 }
 
 .cta { display: inline-block; position: relative; margin-top: clamp(20px, 2vw, 30px); }
-.pill {
-  position: relative; display: inline-flex; align-items: center; gap: 10px; border: 0; cursor: pointer;
-  background: #111; color: #fff; font: 500 14px/1.2 Inter, system-ui, sans-serif; letter-spacing: -0.005em;
-  padding: 13px 22px 13px 24px; border-radius: 999px; transition: background 0.3s, transform 0.3s;
-}
-.pill:hover { background: #000; transform: translateY(-1px); }
-
 /* "Let's connect": a solid black pill with a white arrow disc. On hover the
    label rolls up to a fresh copy and the arrow slides through its disc. */
 .cta-btn {
@@ -80,37 +73,57 @@ h1 em {
 .cta-btn:hover .cta-icon { background: rgba(255, 255, 255, .22); }
 .cta-btn:hover .cta-icon svg { transform: translateX(3px); }
 .cta-btn:active { transform: scale(.98); }
-.cta-btn:focus-visible, .pill:focus-visible, nav a:focus-visible {
+.cta-btn:focus-visible, .lg-opt:focus-visible, nav a:focus-visible {
   outline: 2px solid #111; outline-offset: 3px;
 }
 
-/* Project modal */
-.modal-backdrop {
-  position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 16px;
-  background: rgba(247, 247, 245, 0.72); backdrop-filter: blur(6px);
+/* "Let's connect" popup: a liquid glass panel (WebGL, see LiquidGlass.jsx)
+   over a CSS frost, with three black pill buttons. */
+.lg-backdrop {
+  position: fixed; inset: 0; z-index: 50; display: grid; place-items: safe center; padding: 16px;
+  overflow-y: auto; overscroll-behavior: contain; /* short screens: scroll the card, never cut it off */
+  background: rgba(247, 247, 245, .3); visibility: hidden;
 }
-.modal {
-  position: relative; width: min(100%, 420px); background: #fff; border-radius: 18px;
-  padding: 30px 28px 26px; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.05);
+.lg-panel {
+  position: relative; width: min(100%, 380px); border-radius: 28px; isolation: isolate;
+  background: rgba(255, 255, 255, .38);
+  -webkit-backdrop-filter: blur(16px) saturate(1.6); backdrop-filter: blur(16px) saturate(1.6);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .55), 0 30px 60px -30px rgba(17, 17, 17, .28);
 }
-.modal h2 { font-weight: 500; letter-spacing: -0.03em; font-size: 26px; }
-.modal-sub { color: var(--sub); font-size: 14px; margin: 6px 0 18px; }
-.modal form { display: grid; gap: 12px; }
-.modal label { display: grid; gap: 6px; font-size: 12.5px; color: #555; font-weight: 500; }
-.modal input, .modal textarea {
-  font: 400 14.5px Inter, system-ui, sans-serif; color: var(--ink);
-  border: 1px solid #e3e3df; background: #fbfbfa; border-radius: 10px; padding: 10px 12px; resize: vertical;
+.lg-panel { overflow: hidden; }
+/* With WebGL on, the canvas draws the whole glass, so drop the CSS frost. */
+.lg-panel[data-glass] { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* The button's face, shown while the card morphs from / back into it. */
+.lg-skin {
+  position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center; gap: 10px;
+  padding: 4px 4px 4px 18px; border-radius: inherit; background: #111; color: #fff; pointer-events: none;
+  font: 500 13.5px/1.2 Inter, system-ui, sans-serif; letter-spacing: -0.005em; white-space: nowrap; visibility: hidden;
 }
-.modal input:focus, .modal textarea:focus { outline: none; border-color: #111; background: #fff; }
-.modal .pill { justify-self: start; margin-top: 6px; }
-.modal .pill:disabled { opacity: 0.6; cursor: default; }
-.modal-error { color: #b42318; font-size: 13px; }
-.modal-close {
-  position: absolute; top: 12px; right: 14px; width: 32px; height: 32px; border: 0; border-radius: 50%;
-  background: transparent; font-size: 22px; color: #777; cursor: pointer;
+.lg-canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; pointer-events: none; z-index: 0; }
+.lg-body { position: relative; z-index: 1; padding: 14px; }
+.lg-panel:focus { outline: none; }
+.lg-options { display: grid; gap: 10px; }
+.lg-opt {
+  display: flex; align-items: center; gap: 14px; padding: 6px 20px 6px 6px; border-radius: 999px;
+  position: relative; overflow: hidden; cursor: pointer; will-change: transform;
+  background: #111; color: #fff; text-decoration: none;
 }
-.modal-close:hover { background: #f2f2ef; color: #111; }
-.modal-done p { color: var(--sub); margin: 8px 0 20px; font-size: 14.5px; }
+.lg-ico {
+  flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28);
+}
+.lg-ico.is-phone { background: linear-gradient(180deg, #5df777, #0bbd29); }
+.lg-ico.is-whatsapp { background: #25d366; }
+.lg-ico.is-mail { background: linear-gradient(180deg, #1ad1ff, #1f5bf0); }
+.lg-text { flex: 1; display: grid; gap: 3px; min-width: 0; }
+.lg-title { font: 500 14.5px/1.15 Inter, system-ui, sans-serif; letter-spacing: -0.01em; }
+.lg-note { font-size: 12.5px; line-height: 1.2; color: rgba(255, 255, 255, .6); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lg-go { flex: none; opacity: .7; }
+/* Light sweep across a button on hover (moved by GSAP). */
+.lg-sheen {
+  position: absolute; inset: 0 auto 0 0; width: 30%; pointer-events: none; transform: translateX(-130%);
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .16), transparent);
+}
 
 /* Responsive */
 @media (max-width: 760px) {
