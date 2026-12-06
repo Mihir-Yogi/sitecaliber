@@ -86,16 +86,16 @@ export function createDotHands(canvas, { anchor } = {}) {
 
     if (portrait) {
       // Phones: both whole hands (wrist to knuckles) inside the screen width,
-      // with the fingertips almost touching the bottom edge of the button.
-      const roomTop = btnBottom + 14;
-      const roomH = Math.max(80, H - 28 - roomTop);
-      const contentH = SRC.bounds[1] - SRC.bounds[0];
-      s = Math.max(0.3, Math.min((W * 0.96) / (VIEW[1] - VIEW[0]), roomH / contentH));
-      tipY = btnBottom + 8;
+      // with the fingertips a little under the button, so it never hides them.
+      // The hero ends just under the hands (see styles.css), so only the part
+      // of the hands below the fingertips has to fit in the room left.
+      tipY = btnBottom + 20;
+      const roomH = Math.max(60, H - 12 - tipY);
+      s = Math.max(0.3, Math.min((W * 0.96) / (VIEW[1] - VIEW[0]), roomH / below));
     } else {
-      // Desktop: fingertips just under the button; hands as wide as the screen,
+      // Desktop: fingertips a little under the button (clear of it); hands as wide as the screen,
       // ending near the bottom of the screen.
-      tipY = btnBottom + Math.max(10, H * 0.014);
+      tipY = btnBottom + Math.max(24, H * 0.034);
       const sW = (W * 1.06) / SRC.width;
       const sH = (H * 0.97 - tipY) / below;
       s = Math.max(0.3, Math.min(sW, sH));

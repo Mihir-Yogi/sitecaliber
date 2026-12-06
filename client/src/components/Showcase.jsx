@@ -1,0 +1,256 @@
+import { useEffect, useRef } from 'react';
+import gsap from 'gsap';
+import { Observer } from 'gsap/Observer';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import Screen, { isPhone } from '../showcase/Screen.jsx';
+import '../showcase/showcase.css';
+
+gsap.registerPlugin(Observer, ScrollTrigger);
+
+const COPIES = 2; // the columns repeat so the curved wall never shows a gap
+const AUTO_SPEED = 34; // px per second, right to left
+// Each column splits its height differently so the wall reads as one dense mosaic.
+const SPLITS = [0.62, 0.4, 0.7, 0.48, 0.34, 0.58, 0.44, 0.66, 0.52, 0.38];
+
+// One wide column per desktop site and one narrow column per phone screen. Each
+// column shows its site on top and another site (half the list away) below it,
+// so every screen appears twice per loop but never twice side by side.
+function buildColumns(items) {
+  const desk = items.filter((it) => !isPhone(it));
+  const mob = items.filter(isPhone);
+  const pair = (list, k) => [list[k], list[(k + Math.max(1, Math.floor(list.length / 2))) % list.length]];
+  const wide = desk.map((_, k) => ({ kind: 'wide', tiles: pair(desk, k) }));
+  const narrow = mob.map((_, k) => ({ kind: 'narrow', tiles: pair(mob, k) }));
+  // Spread the narrow columns evenly between the wide ones.
+  const cols = [];
+  const total = narrow.length;
+  let placed = 0;
+  wide.forEach((c, k) => {
+    cols.push(c);
+    while (placed < Math.round(((k + 1) * total) / wide.length)) cols.push(narrow[placed++]);
+  });
+  cols.push(...narrow.slice(placed));
+  return cols.map((c, k) => ({ ...c, split: SPLITS[k % SPLITS.length] }));
+}
+
+const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// A dense wall of website screens bent around the viewer like the inside of a
+// cylinder. Columns of stacked sites drift right to left, can be dragged or
+// flicked (with inertia), slow down under the cursor and get a push from page
+// scrolling. Clicking a screen with a live link opens that site. All motion runs on GSAP.
+export default function Showcase({ items, work }) {
+  const section = useRef(null);
+  const head = useRef(null);
+  const stage = useRef(null);
+  const moved = useRef(0); // how far the current press has dragged, to tell clicks from drags
+  const cols = buildColumns(items);
+  const panels = Array.from({ length: COPIES }, (_, c) => cols.map((col, i) => ({ col, key: `${c}-${i}` }))).flat();
+
+  useEffect(() => {
+    const st = stage.current;
+    const els = [...st.querySelectorAll('.sc-col')];
+    const state = { offset: 0, vel: 0, speed: reduced() ? 0 : AUTO_SPEED, dragging: false };
+    let R = 1;
+    let L = 1;
+    let pos = []; // arc position (px) of each column's centre
+
+    function layout() {
+      const W = st.clientWidth;
+      const phone = W < 700;
+      const h = phone ? Math.min(440, W * 1.0) : Math.max(360, Math.min(520, W * 0.34));
+      const gap = phone ? 6 : 10;
+      R = W * (phone ? 0.85 : 0.6);
+      const P = R * (phone ? 2.2 : 1.45);
+      st.style.perspective = `${P}px`;
+      // Columns hang from a straight top line (the perspective origin sits on it),
+      // so the nearer side columns only grow downwards: flat top, curved bottom.
+      // The stage is as tall as the biggest column that reaches the screen edge.
+      let edge = 1;
+      for (let a = 0; a < 1.3; a += 0.01) {
+        const z = R * (1 - Math.cos(a));
+        const k = P / (P - z);
+        if (R * Math.sin(a) * k >= W / 2 + h * 0.5) break;
+        edge = k;
+      }
+      st.style.height = `${Math.ceil(h * edge)}px`;
+      // Tuck the line under the wall up into the curve's dip.
+      const dip = h * (edge - 1);
+      section.current.style.setProperty('--dip', `${Math.round(dip)}px`);
+      let s = 0;
+      pos = els.map((el) => {
+        const wide = el.dataset.kind === 'wide';
+        const w = Math.round(h * (wide ? (phone ? 0.44 : 0.56) : (phone ? 0.27 : 0.3)));
+        el.style.width = `${w}px`;
+        el.style.height = `${h}px`;
+        el.style.setProperty('--w', `${w}px`);
+        el.style.setProperty('--gap', `${gap}px`);
+        const p = s + w / 2;
+        s += w + gap;
+        return p;
+      });
+      L = s;
+    }
+
+    const wrap = (v) => gsap.utils.wrap(-L / 2, L / 2, v);
+
+    function render() {
+      els.forEach((el, k) => {
+        const p = wrap(pos[k] - state.offset);
+        const a = p / R; // radians around the cylinder
+        if (Math.abs(a) > 1.3) {
+          el.style.visibility = 'hidden';
+          return;
+        }
+        el.style.visibility = 'visible';
+        el.style.transform = `translateX(-50%) translateZ(${R}px) rotateY(${-a}rad) translateZ(${-R}px)`;
+      });
+    }
+
+    function tick(_time, deltaMs) {
+      const dt = Math.min(deltaMs / 1000, 0.05);
+      if (!state.dragging) {
+        state.offset += (state.speed + state.vel) * dt;
+        state.vel *= Math.pow(0.94, dt * 60);
+      }
+      render();
+    }
+
+    layout();
+    render();
+
+    const drag = Observer.create({
+      target: st,
+      type: 'pointer,touch',
+      dragMinimum: 3,
+      lockAxis: true,
+      onPress: () => {
+        moved.current = 0;
+        state.dragging = true;
+        state.vel = 0;
+        st.classList.add('grabbing');
+      },
+      onDrag: (self) => {
+        moved.current += Math.abs(self.deltaX);
+        state.offset -= self.deltaX * 1.1;
+      },
+      onRelease: (self) => {
+        state.dragging = false;
+        state.vel = gsap.utils.clamp(-2400, 2400, -self.velocityX * 1.1);
+        st.classList.remove('grabbing');
+      },
+      onHover: () => !reduced() && gsap.to(state, { speed: 8, duration: 0.8, ease: 'power2.out' }),
+      onHoverEnd: () => !reduced() && gsap.to(state, { speed: AUTO_SPEED, duration: 1.2, ease: 'power2.out' }),
+    });
+
+    // Scrolling the page gives the wall a little push in the same direction.
+    const push = ScrollTrigger.create({
+      trigger: section.current,
+      start: 'top bottom',
+      end: 'bottom top',
+      onUpdate: (self) => {
+        if (!state.dragging && !reduced()) state.vel += self.getVelocity() * 0.05;
+      },
+    });
+
+    // First time it comes into view, the screens swing round into place.
+    const intro = gsap.from(state, {
+      offset: -L * 0.18,
+      duration: reduced() ? 0 : 2.4,
+      ease: 'expo.out',
+      scrollTrigger: { trigger: section.current, start: 'top 85%', once: true },
+    });
+    const fade = gsap.fromTo(
+      st,
+      { autoAlpha: 0 },
+      { autoAlpha: 1, duration: reduced() ? 0 : 1, scrollTrigger: { trigger: section.current, start: 'top 85%', once: true } }
+    );
+
+    // The heading lines rise in as the section arrives.
+    const headIn = reduced()
+      ? null
+      : gsap.from(head.current.children, {
+          y: 30,
+          autoAlpha: 0,
+          duration: 1,
+          ease: 'expo.out',
+          stagger: 0.08,
+          scrollTrigger: { trigger: head.current, start: 'top 88%', once: true },
+        });
+
+    // Keep ticking only while the wall is on screen.
+    let running = false;
+    const io = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting && !running) {
+        gsap.ticker.add(tick);
+        running = true;
+      } else if (!e.isIntersecting && running) {
+        gsap.ticker.remove(tick);
+        running = false;
+      }
+    });
+    io.observe(st);
+
+    const ro = new ResizeObserver(() => {
+      layout();
+      render();
+    });
+    ro.observe(st);
+
+    return () => {
+      gsap.ticker.remove(tick);
+      io.disconnect();
+      ro.disconnect();
+      drag.kill();
+      push.kill();
+      intro.scrollTrigger?.kill();
+      intro.kill();
+      fade.scrollTrigger?.kill();
+      fade.kill();
+      headIn?.scrollTrigger?.kill();
+      headIn?.revert();
+    };
+  }, [items]);
+
+  return (
+    <section className="sc" id="work" ref={section} aria-labelledby="work-title">
+      {work && (
+        <header className="sc-head" ref={head}>
+          <p className="sc-tag">{work.tagline}</p>
+          <h2 id="work-title">
+            {work.headline.before} <em>{work.headline.accent}</em> {work.headline.after}
+          </h2>
+          <p className="sc-sub">{work.subline}</p>
+        </header>
+      )}
+
+      <div className="sc-stage" ref={stage}>
+        {/* Clear, see-through blur that builds up towards each side (no colour wash). */}
+        {['is-left', 'is-right'].map((side) => (
+          <div key={side} className={`sc-edge ${side}`} aria-hidden="true">
+            <i />
+            <i />
+            <i />
+            <i />
+          </div>
+        ))}
+        {panels.map(({ col, key }) => (
+          <div key={key} className={`sc-col is-${col.kind}`} data-kind={col.kind} style={{ '--split': col.split }} aria-hidden="true">
+            {col.tiles.map((item, t) => (
+              <div
+                key={t}
+                className={`sc-tile${item.url ? ' has-link' : ''}`}
+                data-label={`${item.concept ? 'Concept · ' : ''}${item.title} — ${item.category}${item.url ? ' ↗' : ''}`}
+                onClick={() => item.url && moved.current < 6 && window.open(item.url, '_blank', 'noopener')}
+              >
+                <Screen item={item} />
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+
+      <p className="sc-hint">Drag to explore</p>
+    </section>
+  );
+}

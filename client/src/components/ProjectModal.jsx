@@ -47,7 +47,7 @@ export default function ProjectModal({ onClose }) {
           </div>
         ) : (
           <form onSubmit={submit}>
-            <h2 id="modal-title">Start your project</h2>
+            <h2 id="modal-title">Let's connect</h2>
             <p className="modal-sub">Tell us a little about what you want to build.</p>
             <label>
               Name
