@@ -3,6 +3,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import '../showcase/showcase.css'; // shared section heading styles
 import '../services/services.css';
+import { saveEnquiry } from '../track.js';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -145,6 +146,20 @@ function Estimator({ data, contact = {} }) {
   const mailHref = contact.email
     ? `mailto:${contact.email}?subject=${encodeURIComponent('Website estimate')}&body=${encodeURIComponent(message)}`
     : null;
+
+  // The estimate also goes to the owner's desk when it is sent.
+  const send = (via) =>
+    saveEnquiry({
+      source: 'estimate',
+      via,
+      details: [
+        { label: 'Website', value: r.type.name },
+        { label: 'Pages', value: String(pages) },
+        featNames.length && { label: 'Features', value: featNames.join(', ') },
+        extras.length && { label: 'Extras', value: extras.map((a) => `${a.name}${a.note ? ` (${a.note})` : ''}`).join(', ') },
+      ].filter(Boolean),
+      total: r.total,
+    });
 
   // Section arrival: heading, steps and summary rise in.
   useEffect(() => {
@@ -384,13 +399,13 @@ function Estimator({ data, contact = {} }) {
           </p>
 
           {waHref && (
-            <a className="es-send" href={waHref} target="_blank" rel="noopener noreferrer">
+            <a className="es-send" href={waHref} target="_blank" rel="noopener noreferrer" onClick={() => send('whatsapp')}>
               <span className="es-send-ico" aria-hidden="true"><WaIcon /></span>
               Send on WhatsApp
             </a>
           )}
           {mailHref && (
-            <a className="es-mail" href={mailHref}>
+            <a className="es-mail" href={mailHref} onClick={() => send('email')}>
               or send it by email
             </a>
           )}

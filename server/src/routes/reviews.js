@@ -33,6 +33,9 @@ async function findAll(filter = {}) {
   return memory.filter((r) => !filter.status || r.status === filter.status).sort((a, b) => b.createdAt - a.createdAt);
 }
 
+// For the desk overview: every review, newest first, with status.
+export const allReviews = async () => (await findAll()).map(adminView);
+
 router.get('/', async (_req, res) => {
   try {
     const list = await findAll({ status: 'approved' });

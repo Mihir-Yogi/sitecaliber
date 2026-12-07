@@ -11,6 +11,7 @@ import Inquiry from './components/Inquiry.jsx';
 import Reviews from './components/Reviews.jsx';
 import Footer from './components/Footer.jsx';
 import { smoothAnchors, keepTriggersFresh } from './motion/scroll.js';
+import { startTracking } from './track.js';
 
 export default function App() {
   const [content, setContent] = useState(defaultContent);
@@ -20,9 +21,11 @@ export default function App() {
   useEffect(() => {
     const a = smoothAnchors();
     const b = keepTriggersFresh();
+    const c = startTracking();
     return () => {
       a();
       b();
+      c();
     };
   }, []);
 

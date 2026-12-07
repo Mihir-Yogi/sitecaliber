@@ -1,41 +1,44 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
+import { api, send } from './api.js';
+import { reduced } from './ui.jsx';
+import Overview from './Overview.jsx';
+import Enquiries from './Enquiries.jsx';
+import ReviewsPage from './ReviewsPage.jsx';
+import Visitors from './Visitors.jsx';
 
-// The private admin desk: sign in, then hide, show or delete reviews.
-// The password is sent once to the server, which checks it against a stored
-// hash and answers with an httpOnly session cookie. Nothing is kept in this
-// page or in the browser's storage. No links point here.
-const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+// The private admin desk. The password is sent once to the server, which
+// checks it against a stored hash and answers with an httpOnly session cookie.
+// Nothing secret is kept in this page or in the browser's storage.
 
-const api = async (path, opts = {}) => {
-  const res = await fetch(`/api${path}`, {
-    ...opts,
-    credentials: 'same-origin',
-    headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
-  });
-  const out = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    const err = new Error(out.error || 'Something went wrong. Please try again.');
-    err.status = res.status;
-    throw err;
-  }
-  return out;
+const PAGES = [
+  {
+    id: 'overview',
+    label: 'Overview',
+    icon: 'M3 10.5L10 4l7 6.5M5 9v7h3.5v-4h3v4H15V9',
+  },
+  {
+    id: 'enquiries',
+    label: 'Enquiries',
+    icon: 'M3 5.5h14v9H3zM3 6l7 5 7-5',
+  },
+  {
+    id: 'reviews',
+    label: 'Reviews',
+    icon: 'M10 3.2l2 4.2 4.6.6-3.4 3.2.9 4.6L10 13.5l-4.1 2.3.9-4.6-3.4-3.2 4.6-.6z',
+  },
+  {
+    id: 'visitors',
+    label: 'Visitors',
+    icon: 'M4 16V11M8 16V6M12 16V9M16 16V4',
+  },
+];
+
+// #/enquiries/new/<id> -> { page: 'enquiries', filter: 'new', id }
+const readHash = () => {
+  const [page, filter, id] = window.location.hash.replace(/^#\/?/, '').split('/');
+  return { page: PAGES.some((p) => p.id === page) ? page : 'overview', filter: filter || 'all', id: id || null };
 };
-
-const when = (d) => {
-  const t = new Date(d);
-  return Number.isNaN(+t) ? '' : t.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
-};
-
-const Stars = ({ value }) => (
-  <span className="dk-stars" role="img" aria-label={`${value} out of 5 stars`}>
-    {[1, 2, 3, 4, 5].map((n) => (
-      <svg key={n} viewBox="0 0 20 20" width="1em" height="1em" aria-hidden="true" className={n <= value ? 'is-on' : ''}>
-        <path d="M10 1.8l2.47 5.2 5.7.7-4.2 3.94 1.08 5.64L10 14.5l-5.05 2.78 1.08-5.64L1.83 7.7l5.7-.7L10 1.8z" />
-      </svg>
-    ))}
-  </span>
-);
 
 function SignIn({ onIn }) {
   const [pw, setPw] = useState('');
@@ -55,15 +58,13 @@ function SignIn({ onIn }) {
     setBusy(true);
     setError('');
     try {
-      await api('/admin/login', { method: 'POST', body: JSON.stringify({ password: pw }) });
+      await send('/admin/login', 'POST', { password: pw });
       setPw(''); // don't keep it around
-      const out = await api('/reviews/all');
-      onIn(out.reviews);
+      onIn();
     } catch (err) {
       setError(err.message);
-      if (!reduced()) gsap.fromTo(card.current, { x: -8 }, { x: 0, duration: 0.5, ease: 'elastic.out(1, 0.3)' });
-    } finally {
       setBusy(false);
+      if (!reduced()) gsap.fromTo(card.current, { x: -8 }, { x: 0, duration: 0.5, ease: 'elastic.out(1, 0.3)' });
     }
   };
 
@@ -74,12 +75,16 @@ function SignIn({ onIn }) {
         <h1>
           Your <em>desk</em>
         </h1>
-        <p>Sign in to manage the reviews on your website.</p>
+        <p>Sign in to follow up on enquiries, look after your reviews and see who is visiting.</p>
         <label>
           <span>Password</span>
           <input type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="current-password" autoFocus />
         </label>
-        {error && <p className="dk-err" role="alert">{error}</p>}
+        {error && (
+          <p className="dk-err" role="alert">
+            {error}
+          </p>
+        )}
         <button type="submit" className="dk-btn" disabled={busy}>
           {busy ? 'Checking…' : 'Sign in'}
         </button>
@@ -88,191 +93,133 @@ function SignIn({ onIn }) {
   );
 }
 
-function Row({ r, onStatus, onDelete }) {
-  const [asking, setAsking] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const hidden = r.status === 'hidden';
-
-  const run = async (fn) => {
-    setBusy(true);
-    try {
-      await fn();
-    } finally {
-      setBusy(false);
-    }
-  };
-
+function Icon({ d }) {
   return (
-    <li className={`dk-row${hidden ? ' is-hidden' : ''}`} data-id={r.id}>
-      <div className="dk-meta">
-        <Stars value={r.rating} />
-        <span className={`dk-pill${hidden ? ' is-off' : ''}`}>{hidden ? 'Hidden' : 'Live'}</span>
-      </div>
-      <blockquote>{r.text}</blockquote>
-      <p className="dk-who">
-        <b>{r.name}</b>
-        {[r.business, when(r.date)].filter(Boolean).map((s) => (
-          <span key={s}> · {s}</span>
-        ))}
-      </p>
-      <div className="dk-acts">
-        {asking ? (
-          <>
-            <span className="dk-ask">Delete this review for good?</span>
-            <button key="cancel" type="button" className="dk-act" disabled={busy} onClick={() => setAsking(false)}>
-              Cancel
-            </button>
-            <button key="confirm" type="button" className="dk-act is-danger" disabled={busy} onClick={() => run(() => onDelete(r.id))}>
-              Yes, delete
-            </button>
-          </>
-        ) : (
-          <>
-            <button key="toggle" type="button" className="dk-act" disabled={busy} onClick={() => run(() => onStatus(r.id, hidden ? 'approved' : 'hidden'))}>
-              {hidden ? 'Show on site' : 'Hide from site'}
-            </button>
-            <button key="delete" type="button" className="dk-act is-quiet" disabled={busy} onClick={() => setAsking(true)}>
-              Delete
-            </button>
-          </>
-        )}
-      </div>
-    </li>
+    <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+      <path d={d} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   );
 }
 
-function Reviews({ initial, onOut }) {
-  const [list, setList] = useState(initial);
-  const [view, setView] = useState('all');
-  const [error, setError] = useState('');
-  const listEl = useRef(null);
+function Shell({ onOut, onAuthLost }) {
+  const [route, setRoute] = useState(readHash);
+  const [fresh, setFresh] = useState(0);
+  const main = useRef(null);
 
-  const live = list.filter((r) => r.status !== 'hidden');
-  const avg = live.length ? (live.reduce((t, r) => t + r.rating, 0) / live.length).toFixed(1) : '';
-  const shown = useMemo(
-    () => (view === 'all' ? list : list.filter((r) => (view === 'live' ? r.status !== 'hidden' : r.status === 'hidden'))),
-    [list, view]
-  );
+  useEffect(() => {
+    const on = () => setRoute(readHash());
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, []);
 
-  // Rows rise in when the list or the view changes.
+  // The little number on "Enquiries": how many are still waiting for a reply.
+  const refreshBadge = useCallback(() => {
+    api('/desk/overview')
+      .then((d) => setFresh(d.enquiries.fresh))
+      .catch((e) => e.status === 401 && onAuthLost());
+  }, [onAuthLost]);
+  useEffect(refreshBadge, [refreshBadge]);
+
+  const go = useCallback((page, filter, id) => {
+    const parts = [page];
+    if (filter || id) parts.push(filter || 'all');
+    if (id) parts.push(id);
+    const next = `#/${parts.join('/')}`;
+    if (window.location.hash === next) setRoute(readHash());
+    else window.location.hash = next;
+    window.scrollTo({ top: 0, behavior: reduced() ? 'auto' : 'smooth' });
+  }, []);
+
+  // A soft fade between pages.
   useLayoutEffect(() => {
-    if (reduced() || !listEl.current) return;
-    const rows = listEl.current.querySelectorAll('.dk-row');
-    const tw = gsap.from(rows, { y: 18, autoAlpha: 0, duration: 0.6, ease: 'expo.out', stagger: 0.04 });
-    return () => tw.revert();
-  }, [view]);
+    if (reduced() || !main.current) return;
+    const tw = gsap.fromTo(main.current, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.35, ease: 'power2.out' });
+    return () => tw.kill();
+  }, [route.page]);
 
-  const fail = (err) => {
-    if (err.status === 401) return onOut();
-    setError(err.message);
-  };
-
-  const onStatus = async (id, status) => {
-    setError('');
-    try {
-      const out = await api(`/reviews/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) });
-      setList((l) => l.map((r) => (r.id === id ? { ...r, status: out.review?.status ?? status } : r)));
-    } catch (err) {
-      fail(err);
-    }
-  };
-
-  const onDelete = async (id) => {
-    setError('');
-    try {
-      await api(`/reviews/${id}`, { method: 'DELETE' });
-      const el = listEl.current?.querySelector(`[data-id="${id}"]`);
-      const drop = () => setList((l) => l.filter((r) => r.id !== id));
-      if (el && !reduced()) gsap.to(el, { height: 0, autoAlpha: 0, paddingTop: 0, paddingBottom: 0, duration: 0.45, ease: 'power3.inOut', onComplete: drop });
-      else drop();
-    } catch (err) {
-      fail(err);
-    }
-  };
-
-  const refresh = async () => {
-    setError('');
-    try {
-      setList((await api('/reviews/all')).reviews);
-    } catch (err) {
-      fail(err);
-    }
-  };
-
-  const tabs = [
-    ['all', 'All', list.length],
-    ['live', 'Live', live.length],
-    ['hidden', 'Hidden', list.length - live.length],
-  ];
+  // The tab title shows waiting enquiries, so you notice from another tab.
+  useEffect(() => {
+    const name = PAGES.find((p) => p.id === route.page).label;
+    document.title = `${fresh ? `(${fresh}) ` : ''}${name} · Desk`;
+  }, [route.page, fresh]);
 
   return (
     <div className="dk">
       <header className="dk-top">
-        <a href="/" aria-label="Open the website">
-          <img src="/logo/sitecaliber-horizontal.svg" alt="SITECALIBER" height="24" />
+        <a href="#/overview" className="dk-logo" aria-label="Desk overview">
+          <img src="/logo/sitecaliber-horizontal.svg" alt="SITECALIBER" height="22" />
         </a>
+        <nav className="dk-nav" aria-label="Desk">
+          {PAGES.map((p) => (
+            <a key={p.id} href={`#/${p.id}`} className="dk-nav-a" aria-current={route.page === p.id ? 'page' : undefined}>
+              <Icon d={p.icon} />
+              <span>{p.label}</span>
+              {p.id === 'enquiries' && fresh > 0 && (
+                <b className="dk-badge" aria-label={`${fresh} new`}>
+                  {fresh}
+                </b>
+              )}
+            </a>
+          ))}
+        </nav>
         <div className="dk-top-r">
-          <button type="button" className="dk-link" onClick={refresh}>
-            Refresh
-          </button>
+          <a className="dk-link" href="/" target="_blank" rel="noopener">
+            View website
+          </a>
           <button type="button" className="dk-link" onClick={onOut}>
             Sign out
           </button>
         </div>
       </header>
 
-      <main className="dk-main">
-        <p className="dk-tag">Desk</p>
-        <h1>
-          Your <em>reviews</em>
-        </h1>
-        <p className="dk-sub">
-          {live.length ? `${live.length} live on the website · average ${avg} stars.` : 'Nothing live on the website right now.'} New reviews go live
-          straight away; hide or delete any you don't want.
-        </p>
-
-        <div className="dk-tabs" role="tablist" aria-label="Filter reviews">
-          {tabs.map(([id, label, n]) => (
-            <button key={id} type="button" role="tab" aria-selected={view === id} className="dk-tab" onClick={() => setView(id)}>
-              {label} <span>{n}</span>
-            </button>
-          ))}
-        </div>
-
-        {error && <p className="dk-err" role="alert">{error}</p>}
-
-        {shown.length ? (
-          <ul className="dk-list" ref={listEl}>
-            {shown.map((r) => (
-              <Row key={r.id} r={r} onStatus={onStatus} onDelete={onDelete} />
-            ))}
-          </ul>
-        ) : (
-          <p className="dk-empty">{list.length ? 'Nothing here.' : 'No reviews yet. They will show up here as soon as someone writes one.'}</p>
-        )}
+      <main className="dk-main" ref={main}>
+        {route.page === 'overview' && <Overview go={go} onAuthLost={onAuthLost} />}
+        {route.page === 'enquiries' && <Enquiries filter={route.filter} openId={route.id} onAuthLost={onAuthLost} onChange={refreshBadge} />}
+        {route.page === 'reviews' && <ReviewsPage onAuthLost={onAuthLost} onChange={refreshBadge} />}
+        {route.page === 'visitors' && <Visitors onAuthLost={onAuthLost} />}
       </main>
     </div>
   );
 }
 
 export default function Desk() {
-  const [session, setSession] = useState(null); // { reviews }
-  const [checking, setChecking] = useState(true);
+  const [state, setState] = useState('checking'); // checking | out | in
+  const [notice, setNotice] = useState('');
 
   // Already signed in? The server reads its own cookie and says.
   useEffect(() => {
     api('/admin/session')
-      .then((s) => (s.signedIn ? api('/reviews/all').then((out) => setSession({ reviews: out.reviews })) : null))
-      .catch(() => {})
-      .finally(() => setChecking(false));
+      .then((s) => setState(s.signedIn ? 'in' : 'out'))
+      .catch(() => setState('out'));
   }, []);
 
-  const out = () => {
-    api('/admin/logout', { method: 'POST' }).catch(() => {});
-    setSession(null);
-  };
+  const onAuthLost = useCallback(() => {
+    setNotice('You were signed out. Sign in again to carry on.');
+    setState('out');
+  }, []);
 
-  if (checking) return <main className="dk-in" aria-busy="true" />;
-  if (!session) return <SignIn onIn={(reviews) => setSession({ reviews })} />;
-  return <Reviews initial={session.reviews} onOut={out} />;
+  const onOut = useCallback(() => {
+    send('/admin/logout', 'POST').catch(() => {});
+    setNotice('');
+    setState('out');
+  }, []);
+
+  if (state === 'checking') return <main className="dk-in" aria-busy="true" />;
+  if (state === 'out')
+    return (
+      <>
+        {notice && (
+          <p className="dk-notice" role="status">
+            {notice}
+          </p>
+        )}
+        <SignIn
+          onIn={() => {
+            setNotice('');
+            setState('in');
+          }}
+        />
+      </>
+    );
+  return <Shell onOut={onOut} onAuthLost={onAuthLost} />;
 }
