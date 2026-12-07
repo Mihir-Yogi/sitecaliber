@@ -3,6 +3,7 @@
 // Type the password twice (nothing shows while you type). Copy the line it
 // prints into Vercel as ADMIN_PASSWORD_HASH. The password itself is not
 // saved anywhere; only this hash goes to the server.
+import { spawnSync } from 'node:child_process';
 import { hashPassword } from '../src/auth.js';
 
 const MIN = 12;
@@ -50,7 +51,10 @@ try {
   const second = await ask('Type it again:      ');
   if (first !== second) throw new Error('The two passwords did not match.');
   const hash = await hashPassword(first);
-  console.log('\nADMIN_PASSWORD_HASH (copy this whole line into Vercel):\n');
+  // Copy it for you, so a long wrapped line can't get broken while selecting.
+  const clip = process.platform === 'win32' ? ['clip'] : process.platform === 'darwin' ? ['pbcopy'] : ['xclip', '-selection', 'clipboard'];
+  const copied = spawnSync(clip[0], clip.slice(1), { input: hash }).status === 0;
+  console.log(`\nADMIN_PASSWORD_HASH${copied ? ' (already copied to your clipboard, just paste it into Vercel)' : ' (copy this whole line into Vercel)'}:\n`);
   console.log(hash);
   console.log('');
 } catch (err) {

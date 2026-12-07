@@ -35,15 +35,20 @@ export async function hashPassword(password) {
   return ['scrypt', SCRYPT.N, SCRYPT.r, SCRYPT.p, b64u(salt), b64u(key)].join(':');
 }
 
+// The hash is one long line, so copying it out of a terminal can add line
+// breaks, spaces, quotes or the "ADMIN_PASSWORD_HASH=" name. All of that is
+// ignored; only the scrypt:... part counts.
+const HASH_RE = /scrypt:\d+:\d+:\d+:[A-Za-z0-9_-]{16,}:[A-Za-z0-9_-]{32,}/;
+const storedHash = () => String(process.env.ADMIN_PASSWORD_HASH || '').replace(/\s+/g, '').match(HASH_RE)?.[0] || '';
+const hashState = () => (!process.env.ADMIN_PASSWORD_HASH?.trim() ? 'missing' : storedHash() ? 'ok' : 'invalid');
+
 const parseHash = (stored) => {
-  const [alg, N, r, p, salt, hash] = String(stored || '').trim().split(':');
+  const [alg, N, r, p, salt, hash] = String(stored || '').split(':');
   if (alg !== 'scrypt' || !salt || !hash) return null;
   const opts = { N: Number(N), r: Number(r), p: Number(p) };
-  if (![opts.N, opts.r, opts.p].every((n) => Number.isInteger(n) && n > 0)) return null;
+  if (![opts.N, opts.r, opts.p].every((n) => Number.isInteger(n) && n > 0 && n <= 2 ** 20)) return null;
   return { ...opts, salt: Buffer.from(salt, 'base64url'), hash: Buffer.from(hash, 'base64url') };
 };
-
-const storedHash = () => process.env.ADMIN_PASSWORD_HASH || '';
 
 async function checkPassword(password) {
   const h = parseHash(storedHash());
@@ -141,12 +146,19 @@ adminRouter.use((_req, res, next) => {
 });
 
 adminRouter.get('/session', (req, res) => {
-  res.json({ signedIn: validToken(readCookie(req, COOKIE)), ready: !!parseHash(storedHash()) });
+  res.json({ signedIn: validToken(readCookie(req, COOKIE)), ready: !!parseHash(storedHash()), setup: hashState() });
 });
 
 adminRouter.post('/login', async (req, res) => {
   if (!sameOrigin(req)) return res.status(403).json({ error: 'Not allowed.' });
-  if (!parseHash(storedHash())) return res.status(503).json({ error: 'The admin password is not set up yet (ADMIN_PASSWORD_HASH).' });
+  if (!parseHash(storedHash())) {
+    return res.status(503).json({
+      error:
+        hashState() === 'missing'
+          ? 'The admin password is not set up yet (ADMIN_PASSWORD_HASH).'
+          : 'ADMIN_PASSWORD_HASH is set, but it is not a hash from "npm run admin:hash". Make a new one and paste the whole scrypt:… line.',
+    });
+  }
 
   const password = String(req.body?.password ?? '');
   if (!password || password.length > 200) return res.status(400).json({ error: 'Enter your password.' });
