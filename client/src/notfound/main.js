@@ -1,5 +1,10 @@
 import gsap from 'gsap';
 import './notfound.css';
+import { loadGA } from '../ga.js';
+import { off } from '../track.js';
+
+// Count broken links in Google Analytics too (shows as the "Page not found" title).
+if (!off()) loadGA();
 
 // The 404 page: "404" drawn in dots, like the dot portrait on the home page.
 // The dots part around the pointer, scatter on a click or tap, and settle
