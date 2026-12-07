@@ -11,11 +11,12 @@ const app = express();
 app.use(cors({ origin: process.env.CLIENT_ORIGIN || 'http://localhost:5173' }));
 app.use(express.json({ limit: '20kb' }));
 
+// Real client IPs behind Vercel's proxy (used for review spam limits).
+app.set('trust proxy', true);
+
 // Connect once per process (serverless instances reuse it between requests).
-let ready;
 app.use((_req, _res, next) => {
-  ready ??= connectDB(process.env.MONGODB_URI);
-  ready.then(() => next(), next);
+  connectDB(process.env.MONGODB_URI).then(() => next(), () => next());
 });
 
 app.use('/api', api);

@@ -10,35 +10,6 @@ gsap.registerPlugin(ScrollTrigger);
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SHOW = 6;
 
-// Google Identity Services is loaded only when someone opens the form.
-let gisLoad;
-const loadGis = () =>
-  (gisLoad ??= new Promise((resolve, reject) => {
-    if (window.google?.accounts?.id) return resolve();
-    const s = document.createElement('script');
-    s.src = 'https://accounts.google.com/gsi/client';
-    s.async = true;
-    s.onload = resolve;
-    s.onerror = () => {
-      gisLoad = null;
-      reject(new Error('gis'));
-    };
-    document.head.appendChild(s);
-  }));
-
-// Reads the name and photo from the Google token for display only; the
-// server verifies the token itself before saving anything.
-const readToken = (jwt) => {
-  try {
-    const b = jwt.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-    const bin = atob(b);
-    const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
-    return JSON.parse(new TextDecoder().decode(bytes));
-  } catch {
-    return {};
-  }
-};
-
 const monthYear = (d) => {
   const t = new Date(d);
   return Number.isNaN(+t) ? '' : t.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' });
@@ -56,45 +27,31 @@ const Stars = ({ value, label = true }) => (
   </span>
 );
 
-function Avatar({ src, name }) {
-  const [broken, setBroken] = useState(false);
-  const initials = (name || '?').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
-  return src && !broken ? (
-    <img className="rv-av" src={src} alt="" width="36" height="36" loading="lazy" referrerPolicy="no-referrer" onError={() => setBroken(true)} />
-  ) : (
-    <span className="rv-av rv-av-i" aria-hidden="true">{initials}</span>
-  );
-}
+const Avatar = ({ name }) => {
+  const initials = (name || '?').split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+  return <span className="rv-av rv-av-i" aria-hidden="true">{initials}</span>;
+};
 
-const Verified = () => (
-  <span className="rv-ver">
-    <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
-      <path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-    Verified with Google
-  </span>
-);
-
-// Reviews: real reviews from people signed in with Google, and the form to
-// write one. All motion is GSAP.
+// Reviews: what clients wrote, and the form to write one. Reviews go live
+// straight away; the owner manages them from the admin panel. All motion is GSAP.
 export default function Reviews({ data }) {
   const f = data.form || {};
-  const [state, setState] = useState({ loading: true, clientId: '', count: 0, average: 0, reviews: [] });
+  const [state, setState] = useState({ loading: true, count: 0, average: 0, reviews: [] });
   const [all, setAll] = useState(false);
   const [open, setOpen] = useState(false);
-  const [user, setUser] = useState(null); // { credential, name, picture }
+  const [name, setName] = useState('');
   const [rating, setRating] = useState(0);
   const [hover, setHover] = useState(0);
   const [text, setText] = useState('');
   const [business, setBusiness] = useState('');
+  const [trap, setTrap] = useState(''); // hidden field only bots fill in
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [done, setDone] = useState(null); // 'approved' | 'pending'
-  const [gisFailed, setGisFailed] = useState(false);
+  const [done, setDone] = useState(false);
   const root = useRef(null);
   const panel = useRef(null);
-  const gBtn = useRef(null);
   const avgEl = useRef(null);
+  const startedAt = useRef(Date.now());
 
   // Load the published reviews.
   useEffect(() => {
@@ -184,40 +141,6 @@ export default function Reviews({ data }) {
     });
   };
 
-  // Show the Google button while the form is open and nobody is signed in.
-  useEffect(() => {
-    if (!formOpen || user || done || !state.clientId) return;
-    let live = true;
-    loadGis()
-      .then(() => {
-        if (!live || !gBtn.current) return;
-        const g = window.google.accounts.id;
-        g.initialize({
-          client_id: state.clientId,
-          callback: (res) => {
-            const p = readToken(res.credential);
-            setUser({ credential: res.credential, name: p.name || p.given_name || 'You', picture: p.picture || '' });
-            setError('');
-          },
-          ux_mode: 'popup',
-          context: 'signin',
-        });
-        g.renderButton(gBtn.current, {
-          theme: 'outline', size: 'large', shape: 'pill', text: 'signin_with', logo_alignment: 'left',
-          width: Math.min(320, gBtn.current.offsetWidth || 320),
-        });
-      })
-      .catch(() => live && setGisFailed(true));
-    return () => {
-      live = false;
-    };
-  }, [formOpen, user, done, state.clientId]);
-
-  const signOut = () => {
-    window.google?.accounts?.id?.disableAutoSelect();
-    setUser(null);
-  };
-
   const pickStar = (n, el) => {
     setRating(n);
     if (!reduced()) gsap.fromTo(el, { scale: 0.6 }, { scale: 1, duration: 0.5, ease: 'back.out(3)' });
@@ -225,6 +148,7 @@ export default function Reviews({ data }) {
 
   const submit = async (e) => {
     e.preventDefault();
+    if (name.trim().length < 2) return setError('Please add your name.');
     if (!rating) return setError('Please choose a star rating.');
     if (text.trim().length < 10) return setError('Please write a few words (at least 10 characters).');
     setBusy(true);
@@ -233,16 +157,13 @@ export default function Reviews({ data }) {
       const res = await fetch('/api/reviews', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ credential: user.credential, rating, text, business }),
+        body: JSON.stringify({ name, rating, text, business, website: trap, elapsed: Date.now() - startedAt.current }),
       });
       const out = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        if (res.status === 401) setUser(null);
-        throw new Error(out.error || 'Could not post right now. Please try again.');
-      }
-      setDone(out.status);
+      if (!res.ok) throw new Error(out.error || 'Could not post right now. Please try again.');
+      setDone(true);
       setOpen(true); // keep the thank-you visible if the list appears now
-      if (out.status === 'approved' && out.review) {
+      if (out.review) {
         setState((s) => {
           const rest = s.reviews.filter((r) => r.id !== out.review.id);
           const reviews = [out.review, ...rest];
@@ -280,7 +201,7 @@ export default function Reviews({ data }) {
               <div>
                 <Stars value={state.average} />
                 <p>
-                  {state.count} Google-verified {state.count === 1 ? 'review' : 'reviews'}
+                  {state.count} {state.count === 1 ? 'review' : 'reviews'}
                 </p>
               </div>
             </div>
@@ -303,28 +224,20 @@ export default function Reviews({ data }) {
             <p className="rv-ft">{f.title}</p>
             {done ? (
               <p className="rv-done" role="status">
-                {done === 'approved' ? f.thanks : f.pending}
+                {f.thanks}
               </p>
-            ) : !state.clientId ? (
-              <p className="rv-msg">Reviews open soon. Thank you for your patience.</p>
-            ) : !user ? (
-              <div className="rv-signin">
-                <p className="rv-msg">{f.signin}</p>
-                <div className="rv-gbtn" ref={gBtn} />
-                {gisFailed && <p className="rv-err">Google sign-in could not load. Check your connection and try again.</p>}
-              </div>
             ) : (
               <form onSubmit={submit} noValidate>
-                <div className="rv-me">
-                  <Avatar src={user.picture} name={user.name} />
-                  <span>
-                    <b>{user.name}</b>
-                    <small>Signed in with Google</small>
-                  </span>
-                  <button type="button" className="rv-link" onClick={signOut}>
-                    Not you?
-                  </button>
-                </div>
+                <label className="rv-field">
+                  <span>{f.nameLabel}</span>
+                  <input type="text" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required />
+                </label>
+
+                {/* Hidden from people; bots that fill every field get caught. */}
+                <label className="rv-trap" aria-hidden="true">
+                  Website
+                  <input type="text" tabIndex={-1} autoComplete="off" value={trap} onChange={(e) => setTrap(e.target.value)} />
+                </label>
 
                 <fieldset className="rv-field">
                   <legend>{f.ratingLabel}</legend>
@@ -380,14 +293,13 @@ export default function Reviews({ data }) {
                 <Stars value={r.rating} />
                 <blockquote>{r.text}</blockquote>
                 <figcaption>
-                  <Avatar src={r.picture} name={r.name} />
+                  <Avatar name={r.name} />
                   <span>
                     <b>{r.name}</b>
                     <small>
                       {[r.business, monthYear(r.date)].filter(Boolean).join(' · ')}
                     </small>
                   </span>
-                  <Verified />
                 </figcaption>
               </figure>
             ))}

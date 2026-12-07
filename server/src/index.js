@@ -12,9 +12,11 @@ const PORT = Number(portArg?.split('=')[1]) || Number(process.env.PORT) || 5000;
 
 // In production (npm start) the built React app is served from here too.
 const dist = path.resolve(__dirname, '../../client/dist');
+// Unknown addresses get the custom 404 page, the same as on Vercel.
 if (fs.existsSync(dist)) {
+  app.get('/desk', (_req, res) => res.set('X-Robots-Tag', 'noindex, nofollow').sendFile(path.join(dist, 'desk.html')));
   app.use(express.static(dist));
-  app.get(/^(?!\/api).*/, (_req, res) => res.sendFile(path.join(dist, 'index.html')));
+  app.get(/^(?!\/api).*/, (_req, res) => res.status(404).sendFile(path.join(dist, '404.html')));
 }
 
 app.listen(PORT, () => console.log(`[api] listening on http://localhost:${PORT}`));

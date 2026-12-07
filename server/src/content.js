@@ -208,19 +208,18 @@ export const content = {
   reviews: {
     tagline: 'Reviews',
     headline: { before: 'What clients', accent: 'say', after: 'about us.' },
-    subline: 'Every review is written by a real person, signed in with Google.',
+    subline: 'Honest words from the people we have built for.',
     empty: "No reviews yet. If we've worked together, you can be the first.",
     write: 'Write a review',
     form: {
       title: 'Share your experience',
-      signin: 'Sign in with Google so we know the review is real. We only show your name and photo.',
+      nameLabel: 'Your name',
       ratingLabel: 'Your rating',
       textLabel: 'Your review',
       textHint: 'What did we build, and how was working together?',
       businessLabel: 'Your business (optional)',
       submit: 'Post review',
       thanks: 'Thank you! Your review is live.',
-      pending: 'Thank you! Your review will appear after a quick check.',
     },
   },
   footer: {

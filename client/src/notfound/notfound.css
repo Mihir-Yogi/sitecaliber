@@ -1,0 +1,66 @@
+/* ---------- 404: dot-matrix "404" in the site's editorial style ---------- */
+:root { --bg: #f7f7f5; --ink: #222222; --mute: #9a9a9a; --sub: #7b7b7b; --line: #e4e4df; }
+*, *::before, *::after { box-sizing: border-box; margin: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  min-height: 100svh; display: flex; flex-direction: column; background: var(--bg); color: var(--ink);
+  font: 16px/1.5 Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; overflow-x: hidden;
+}
+em { font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; letter-spacing: -0.01em; }
+a { color: inherit; }
+
+.nf-top { display: flex; align-items: center; justify-content: space-between; padding: clamp(16px, 2.4vw, 26px) clamp(18px, 4vw, 48px); }
+.nf-brand { display: flex; }
+.nf-back-top {
+  padding: 10px 18px; border: 1px solid #d6d6d0; border-radius: 999px; font-size: 14px; font-weight: 500; text-decoration: none;
+  transition: border-color .25s, background-color .25s, color .25s;
+}
+@media (hover: hover) { .nf-back-top:hover { background: var(--ink); border-color: var(--ink); color: #fff; } }
+
+.nf {
+  flex: 1; width: min(1040px, calc(100% - 32px)); margin: 0 auto; padding: clamp(12px, 3vw, 40px) 0 clamp(56px, 8vw, 96px);
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+}
+.nf-tag { font-size: 11px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; color: var(--sub); }
+
+.nf-stage { position: relative; width: 100%; margin-top: clamp(8px, 2vw, 20px); }
+.nf-dots { display: block; width: 100%; cursor: crosshair; touch-action: none; -webkit-tap-highlight-color: transparent; }
+.nf-hint { margin-top: 6px; font-size: 12.5px; color: var(--mute); }
+.nf-hint-touch { display: none; }
+@media (hover: none) { .nf-hint-fine { display: none; } .nf-hint-touch { display: inline; } .nf-dots { touch-action: pan-y; } }
+.nf-ring {
+  position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%;
+  border: 1.5px solid var(--ink); pointer-events: none;
+}
+.nf-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.nf-title {
+  margin-top: clamp(20px, 3vw, 36px); max-width: 15ch; font-size: clamp(36px, 5.6vw, 72px); font-weight: 500;
+  line-height: 1.02; letter-spacing: -0.05em;
+}
+.nf-sub { margin-top: 16px; max-width: 520px; color: var(--sub); font-size: clamp(15px, 1.3vw, 17px); }
+.nf-path {
+  display: inline-block; max-width: 100%; padding: 1px 8px; border-radius: 8px; background: #ecece7; color: var(--ink);
+  font: 500 .9em/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; vertical-align: 1px;
+}
+
+.nf-acts { margin-top: clamp(28px, 3.4vw, 40px); display: flex; flex-direction: column; align-items: center; gap: 22px; }
+.nf-btn {
+  display: inline-flex; align-items: center; gap: 10px; padding: 16px 26px; border-radius: 999px; background: var(--ink); color: #fff;
+  font-size: 15px; font-weight: 500; text-decoration: none; transition: background-color .25s;
+}
+.nf-btn svg { transition: transform .35s cubic-bezier(.2, .8, .2, 1); }
+@media (hover: hover) { .nf-btn:hover { background: #333; } .nf-btn:hover svg { transform: translateX(3px); } }
+.nf-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 22px; }
+.nf-links a {
+  font-size: 14.5px; color: var(--sub); text-decoration: none; padding: 4px 0;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: color .25s, background-size .35s;
+}
+@media (hover: hover) { .nf-links a:hover { color: var(--ink); background-size: 100% 1px; } }
+
+a:focus-visible { outline: 1.5px dashed var(--ink); outline-offset: 3px; border-radius: 6px; }
+
+@media (max-width: 599px) {
+  .nf-top img { height: 24px; width: auto; }
+  .nf-title { max-width: 12ch; }
+}
