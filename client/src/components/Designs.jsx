@@ -9,6 +9,46 @@ gsap.registerPlugin(ScrollTrigger);
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SHOW = 9;
 const src = (im) => im.src || `/api/media/${im.id}`;
+const NARROW = '(max-width: 900px)';
+
+// 2 columns on phones and tablets, 3 on wider screens.
+function useColumns() {
+  const [n, setN] = useState(() => (window.matchMedia(NARROW).matches ? 2 : 3));
+  useEffect(() => {
+    const mq = window.matchMedia(NARROW);
+    const on = () => setN(mq.matches ? 2 : 3);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
+  return n;
+}
+
+// Deals designs into columns, each one to the currently shortest column, using
+// the picture's own shape. Done here rather than with CSS columns, which
+// Safari on iPhone sizes wrongly (leaving a big empty block under the gallery).
+// Tries newest-first and tallest-first, keeps the more even result; inside a
+// column, designs always stay newest first.
+const shapeOf = (d) => {
+  const c = d.images[0] || {};
+  return (c.width && c.height ? c.height / c.width : 1) + 0.2; // + room for the caption
+};
+
+function fill(entries, n) {
+  const cols = Array.from({ length: n }, () => ({ h: 0, items: [] }));
+  entries.forEach((e) => {
+    const col = cols.reduce((a, b) => (b.h < a.h ? b : a));
+    col.items.push(e);
+    col.h += e.h;
+  });
+  return { tallest: Math.max(...cols.map((c) => c.h)), cols: cols.map((c) => c.items.sort((a, b) => a.k - b.k)) };
+}
+
+function deal(list, n) {
+  const entries = list.map((d, k) => ({ d, k, h: shapeOf(d) }));
+  const inOrder = fill(entries, n);
+  const tallFirst = fill([...entries].sort((a, b) => b.h - a.h), n);
+  return (tallFirst.tallest < inOrder.tallest - 0.05 ? tallFirst : inOrder).cols;
+}
 
 // The design gallery: real designs added from the desk (posts, cards, posters…).
 // Pictures keep their own shape in a column layout; tapping one opens a
@@ -19,6 +59,7 @@ export default function Designs({ data, items }) {
   const [open, setOpen] = useState(null); // index into `slides`
   const root = useRef(null);
   const grid = useRef(null);
+  const ncols = useColumns();
 
   const cats = useMemo(() => {
     const seen = [];
@@ -65,7 +106,7 @@ export default function Designs({ data, items }) {
       triggers.forEach((t) => t.kill());
       gsap.set(tiles, { clearProps: 'transform,opacity,visibility' });
     };
-  }, [cat, all, items]);
+  }, [cat, all, items, ncols]);
 
   return (
     <section className="dg" id="designs" ref={root} aria-labelledby="designs-title">
@@ -97,8 +138,10 @@ export default function Designs({ data, items }) {
         </div>
       )}
 
-      <ul className="dg-grid" ref={grid}>
-        {shown.map((d, k) => {
+      <div className="dg-grid" ref={grid} style={{ '--cols': ncols }}>
+        {deal(shown, ncols).map((col, c) => (
+        <ul className="dg-col" key={c}>
+        {col.map(({ d, k }) => {
           const cover = d.images[0];
           return (
             <li key={d.id} className="dg-item">
@@ -123,7 +166,9 @@ export default function Designs({ data, items }) {
             </li>
           );
         })}
-      </ul>
+        </ul>
+        ))}
+      </div>
 
       {!all && filtered.length > SHOW && (
         <div className="dg-more-row">

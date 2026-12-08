@@ -9,12 +9,14 @@
 .dg-cat[aria-selected='true'] { background: var(--ink); border-color: var(--ink); color: #fff; }
 @media (hover: hover) { .dg-cat[aria-selected='false']:hover { border-color: var(--ink); } }
 
-/* Columns keep every design in its own shape: square posts, tall stories, wide cards. */
+/* Columns keep every design in its own shape: square posts, tall stories, wide cards.
+   Designs.jsx deals them into --cols columns (not CSS columns: Safari sizes those wrongly). */
 .dg-grid {
-  list-style: none; padding: 0; margin: 0 auto; width: min(1180px, calc(100% - 40px));
-  columns: 3; column-gap: clamp(14px, 2vw, 28px);
+  margin: 0 auto; width: min(1180px, calc(100% - 40px));
+  display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); align-items: start;
+  column-gap: clamp(14px, 2vw, 28px);
 }
-.dg-item { break-inside: avoid; margin-bottom: clamp(22px, 3vw, 40px); }
+.dg-col { list-style: none; margin: 0; padding: 0; display: grid; gap: clamp(22px, 3vw, 40px); min-width: 0; }
 .dg-open { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: 16px; }
 .dg-frame {
   position: relative; display: block; overflow: hidden; border-radius: 16px; background: #ecece8;
@@ -63,10 +65,9 @@
 .dg-count { padding: 14px 0 calc(16px + env(safe-area-inset-bottom)); text-align: center; font-size: 13px; color: rgba(255, 255, 255, .6); font-variant-numeric: tabular-nums; }
 .dg-view:not(:has(.dg-count)) .dg-stage { padding-bottom: 24px; }
 
-@media (max-width: 900px) { .dg-grid { columns: 2; } }
 @media (max-width: 560px) {
   .dg-grid { column-gap: 10px; width: calc(100% - 28px); }
-  .dg-item { margin-bottom: 18px; }
+  .dg-col { gap: 18px; }
   .dg-frame, .dg-open { border-radius: 12px; }
   .dg-cap { display: grid; gap: 2px; margin-top: 8px; font-size: 13.5px; }
   .dg-cats { gap: 6px; width: calc(100% - 28px); }
