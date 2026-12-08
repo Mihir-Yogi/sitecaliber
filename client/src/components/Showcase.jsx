@@ -119,7 +119,7 @@ export default function Showcase({ items, work }) {
         s += w + gap;
         return p;
       });
-      L = s;
+      L = s || 1; // no columns yet (projects still loading)
     }
 
     const wrap = (v) => gsap.utils.wrap(-L / 2, L / 2, v);
@@ -208,18 +208,6 @@ export default function Showcase({ items, work }) {
       { autoAlpha: 1, duration: reduced() ? 0 : 1, scrollTrigger: { trigger: section.current, start: 'top 85%', once: true } }
     );
 
-    // The heading lines rise in as the section arrives.
-    const headIn = reduced()
-      ? null
-      : gsap.from(head.current.children, {
-          y: 30,
-          autoAlpha: 0,
-          duration: 1,
-          ease: 'expo.out',
-          stagger: 0.08,
-          scrollTrigger: { trigger: head.current, start: 'top 88%', once: true },
-        });
-
     // Move only while the wall is in view. Coming into view it picks up from
     // where it stopped and eases up to speed; leaving, it eases to a stop and
     // waits. Each change cancels the other's easing outright, and the motor is
@@ -266,11 +254,27 @@ export default function Showcase({ items, work }) {
       gsap.killTweensOf(state);
       fade.scrollTrigger?.kill();
       fade.kill();
-      headIn?.scrollTrigger?.kill();
-      headIn?.revert();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [itemsKey]);
+
+  // The heading lines rise in as the section arrives. Kept apart from the wall
+  // above, so the heading doesn't replay when the project list arrives.
+  useEffect(() => {
+    if (reduced() || !head.current) return;
+    const headIn = gsap.from(head.current.children, {
+      y: 30,
+      autoAlpha: 0,
+      duration: 1,
+      ease: 'expo.out',
+      stagger: 0.08,
+      scrollTrigger: { trigger: head.current, start: 'top 88%', once: true },
+    });
+    return () => {
+      headIn.scrollTrigger?.kill();
+      headIn.revert();
+    };
+  }, []);
 
   return (
     <section className="sc" id="work" ref={section} aria-labelledby="work-title">

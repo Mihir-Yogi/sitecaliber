@@ -14,6 +14,25 @@ import Footer from './components/Footer.jsx';
 import { smoothAnchors, keepTriggersFresh } from './motion/scroll.js';
 import { startTracking } from './track.js';
 
+// Last project list seen in this browser (public data only). Storage can be
+// blocked (private mode), so every read and write is allowed to fail.
+const WORK_KEY = 'sc-work-v1';
+const readWorkCache = () => {
+  try {
+    const w = JSON.parse(localStorage.getItem(WORK_KEY));
+    return w && Array.isArray(w.websites) && Array.isArray(w.designs) ? w : null;
+  } catch {
+    return null;
+  }
+};
+const saveWorkCache = (w) => {
+  try {
+    localStorage.setItem(WORK_KEY, JSON.stringify(w));
+  } catch {
+    /* storage full or blocked: the next visit just loads it fresh */
+  }
+};
+
 export default function App() {
   const [content, setContent] = useState(defaultContent);
   const [touch, setTouch] = useState(false);
@@ -41,13 +60,20 @@ export default function App() {
 
   // Real work added from the desk. Until a website is added, the wall keeps the sample concepts.
   // null until the list arrives, so the wall never flashes samples before real work.
-  const [work, setWork] = useState(null);
+  // The last list this browser saw is shown straight away on the next visit, so
+  // the wall and design gallery don't pop in (and push the page down) after
+  // load; the fresh list replaces it a moment later.
+  const [work, setWork] = useState(readWorkCache);
   useEffect(() => {
     const ctrl = new AbortController();
     fetch('/api/work', { signal: ctrl.signal })
       .then((r) => (r.ok ? r.json() : null))
-      .then((data) => setWork({ websites: data?.websites || [], designs: data?.designs || [] }))
-      .catch((e) => e.name !== 'AbortError' && setWork({ websites: [], designs: [] }));
+      .then((data) => {
+        const next = { websites: data?.websites || [], designs: data?.designs || [] };
+        if (data) saveWorkCache(next);
+        setWork(next);
+      })
+      .catch((e) => e.name !== 'AbortError' && setWork((w) => w || { websites: [], designs: [] }));
     return () => ctrl.abort();
   }, []);
 
@@ -76,7 +102,9 @@ export default function App() {
         </div>
       </section>
 
-      {wall.length > 0 && <Showcase items={wall} work={content.work} />}
+      {/* Rendered before the list arrives too, so its space is held and the
+          sections below don't jump when the projects fade in. */}
+      {(!work || wall.length > 0) && <Showcase items={wall} work={content.work} />}
       {content.designs && work?.designs.length > 0 && <Designs data={content.designs} items={work.designs} />}
       {content.founder && <Founder data={content.founder} contact={content.contact} />}
       {content.process && <Process data={content.process} />}
