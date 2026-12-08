@@ -12,8 +12,8 @@ export default defineConfig({
   },
   build: {
     rollupOptions: {
-      // The site, the custom 404 page and the private admin desk.
-      input: { main: page('index.html'), notfound: page('404.html'), desk: page('desk.html') },
+      // The site, the custom 404 page, the privacy policy and the private admin desk.
+      input: { main: page('index.html'), notfound: page('404.html'), desk: page('desk.html'), privacy: page('privacy.html') },
     },
   },
 });

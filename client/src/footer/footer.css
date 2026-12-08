@@ -56,6 +56,9 @@
   padding: 22px 0 28px; margin-top: clamp(14px, 2vw, 24px); border-top: 1px solid rgba(255, 255, 255, .12);
   font-size: 13px; color: #8a8a85;
 }
+.ft-base p { display: flex; flex-wrap: wrap; column-gap: 14px; row-gap: 6px; }
+.ft-legal { color: #c9c9c4; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255, 255, 255, .25); white-space: nowrap; }
+@media (hover: hover) { .ft-legal:hover { color: #fff; text-decoration-color: currentColor; } }
 .ft-top {
   display: inline-flex; align-items: center; gap: 8px; padding: 8px 0; border: 0; background: none;
   color: #e6e6e1; font: 500 13px/1 Inter, system-ui, sans-serif; cursor: pointer; touch-action: manipulation;

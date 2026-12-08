@@ -169,7 +169,7 @@ export default function Footer({ data, brand = 'SITECALIBER', contact = {} }) {
 
         <div className="ft-base">
           <p>
-            © {year} {brand}. All rights reserved.
+            © {year} {brand}. All rights reserved. <a className="ft-legal" href="/privacy">Privacy policy</a>
           </p>
           <button type="button" className="ft-top" onClick={toTop}>
             Back to top
