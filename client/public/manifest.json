@@ -1,0 +1,25 @@
+{
+  "id": "/",
+  "name": "SITECALIBER – Website Designer in Mehsana, Gujarat",
+  "short_name": "SITECALIBER",
+  "description": "Business websites, portfolios and online stores for local businesses in Mehsana, Gujarat and across India, by founder Mihir Yogi. Plans from ₹5,999.",
+  "lang": "en-IN",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#222222",
+  "background_color": "#f7f7f5",
+  "categories": ["business", "productivity", "design"],
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "See pricing", "short_name": "Pricing", "url": "/#services" },
+    { "name": "Start a project", "short_name": "Start", "url": "/#start" }
+  ]
+}

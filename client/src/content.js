@@ -11,6 +11,8 @@ export const defaultContent = {
     whatsapp: '+91 73832 96446',
     phone: '+91 73832 96446',
     email: 'work.mihiryogi@gmail.com',
+    // Town shown in the footer; it matches the Google Business Profile.
+    location: 'Mehsana, Gujarat',
     message: "Hi, I'd like to talk about a website for my business.",
   },
 

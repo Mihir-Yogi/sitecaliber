@@ -44,6 +44,7 @@
   position: relative; font-size: 15px; color: #e6e6e1; text-decoration: none; overflow-wrap: anywhere;
   background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size .35s cubic-bezier(.2, .8, .2, 1), color .25s;
 }
+.ft-place { font-size: 15px; color: #a9a9a3; }
 @media (hover: hover) { .ft-col li a:hover { color: #fff; background-size: 100% 1px; } }
 .ft a:focus-visible, .ft button:focus-visible { outline: 1.5px dashed #fff; outline-offset: 3px; border-radius: 4px; }
 

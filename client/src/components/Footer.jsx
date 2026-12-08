@@ -158,6 +158,7 @@ export default function Footer({ data, brand = 'SITECALIBER', contact = {} }) {
                   <a href={`mailto:${contact.email}`}>{contact.email}</a>
                 </li>
               )}
+              {contact.location && <li className="ft-place">{contact.location}</li>}
             </ul>
           </div>
         </div>
