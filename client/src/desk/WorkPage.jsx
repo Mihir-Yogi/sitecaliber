@@ -9,12 +9,14 @@ const KINDS = {
     label: 'Websites',
     one: 'website',
     hint: 'Sites you built. They replace the sample screens on the moving wall in “Selected work”.',
+    where: 'Shows on the moving wall of websites near the top of your homepage, with its link.',
     categories: ['Restaurant', 'Café', 'Clinic', 'Salon', 'Gym', 'Shop', 'Real estate', 'Coaching', 'Hotel', 'Portfolio'],
   },
   design: {
     label: 'Designs',
     one: 'design',
     hint: 'Instagram posts, cards, logos, posters… They show in the design gallery on the homepage.',
+    where: 'Shows in the design gallery further down your homepage. No link needed.',
     categories: ['Instagram post', 'Instagram story', 'Business card', 'Logo', 'Poster', 'Flyer', 'Menu card', 'Banner', 'Wedding card'],
   },
 };
@@ -307,8 +309,7 @@ function Editor({ item, startKind, onClose, onSaved, onDeleted, onAuthLost }) {
         </div>
 
         <div className="dk-sheet-body">
-          {isNew && (
-            <div className="dk-field">
+          <div className="dk-field">
               <span className="dk-label">What is it?</span>
               <div className="dk-seg" role="radiogroup" aria-label="Kind of work">
                 {Object.keys(KINDS).map((id) => (
@@ -319,6 +320,7 @@ function Editor({ item, startKind, onClose, onSaved, onDeleted, onAuthLost }) {
                     aria-checked={kind === id}
                     className="dk-seg-b"
                     onClick={() => {
+                      // A website uses one screenshot: keep the cover when switching.
                       setKind(id);
                       if (id === 'website') setImages((cur) => cur.slice(0, 1));
                     }}
@@ -327,8 +329,8 @@ function Editor({ item, startKind, onClose, onSaved, onDeleted, onAuthLost }) {
                   </button>
                 ))}
               </div>
+              <p className="dk-muted dk-where">{k.where}</p>
             </div>
-          )}
 
           <div className="dk-field">
             <span className="dk-label">{many ? 'Images' : 'Screenshot'}</span>

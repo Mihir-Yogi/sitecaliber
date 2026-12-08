@@ -11,7 +11,8 @@ const FOLDER = 'sitecaliber';
 const PREFIX = 'c-'; // image ids starting with this live on Cloudinary
 
 function config() {
-  const raw = (process.env.CLOUDINARY_URL || '').trim();
+  // Forgive pasting the whole line from the dashboard ("CLOUDINARY_URL=…") or quotes.
+  const raw = (process.env.CLOUDINARY_URL || '').trim().replace(/^CLOUDINARY_URL\s*=\s*/i, '').replace(/^['"]|['"]$/g, '');
   if (!raw) return null;
   try {
     const u = new URL(raw);
@@ -20,7 +21,9 @@ function config() {
       key: decodeURIComponent(u.username),
       secret: decodeURIComponent(u.password),
     };
-    return u.protocol === 'cloudinary:' && cfg.cloud && cfg.key && cfg.secret ? cfg : null;
+    const placeholder = /[<>*]/.test(cfg.key + cfg.secret); // "<your_api_secret>" or the masked "*****"
+    if (placeholder) console.error('[cloudinary] CLOUDINARY_URL still has a placeholder; paste the real key and secret');
+    return u.protocol === 'cloudinary:' && cfg.cloud && cfg.key && cfg.secret && !placeholder ? cfg : null;
   } catch {
     return null;
   }

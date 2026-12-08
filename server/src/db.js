@@ -1,41 +1,58 @@
 import mongoose from 'mongoose';
 
-let connected = false;
-let lastTry = 0;
+// With MONGODB_URI set, everything is stored in MongoDB, always. If the
+// connection isn't ready (a serverless instance waking up, or a dropped link
+// being restored), requests wait for it; if it can't be reached they fail with
+// "try again" rather than saving somewhere temporary that would vanish.
+// Without MONGODB_URI (local testing), an in-memory store is used instead.
+
+const WAIT_MS = 10_000;
 let pending = null;
-const RETRY_MS = 30_000;
+let indexed = false;
 
-// Connects once and reuses it. If MongoDB was unreachable, it tries again
-// (at most every 30 seconds) instead of staying on the in-memory store.
+export const wantsDb = () => !!process.env.MONGODB_URI;
+
+// Resolves true once connected, false if MongoDB couldn't be reached.
 export function connectDB(uri) {
-  if (!uri) {
-    if (!lastTry) console.log('[db] MONGODB_URI not set, using in-memory store');
-    lastTry = Date.now();
-    return Promise.resolve(false);
-  }
-  if (connected) return Promise.resolve(true);
+  if (!uri) return Promise.resolve(false);
+  const c = mongoose.connection;
+  if (c.readyState === 1) return Promise.resolve(true);
   if (pending) return pending;
-  if (lastTry && Date.now() - lastTry < RETRY_MS) return Promise.resolve(false);
 
-  lastTry = Date.now();
-  pending = mongoose
-    .connect(uri, { serverSelectionTimeoutMS: 4000 })
-    .then(async () => {
-      connected = true;
-      console.log('[db] MongoDB connected');
-      // Keep indexes in step with the models (drops ones a model no longer has).
-      await Promise.all(Object.values(mongoose.models).map((m) => m.syncIndexes().catch((e) => console.warn(`[db] index sync ${m.modelName}: ${e.message}`))));
+  pending = (async () => {
+    try {
+      if (c.readyState === 0 || c.readyState === 3) {
+        await mongoose.connect(uri, { serverSelectionTimeoutMS: WAIT_MS });
+      } else {
+        // Already (re)connecting: wait for it to finish.
+        await new Promise((ok, fail) => {
+          const t = setTimeout(() => fail(new Error('timed out')), WAIT_MS);
+          c.once('connected', () => {
+            clearTimeout(t);
+            ok();
+          });
+        });
+      }
+      if (!indexed) {
+        indexed = true;
+        console.log('[db] MongoDB connected');
+        // Keep indexes in step with the models (drops ones a model no longer has).
+        Promise.all(Object.values(mongoose.models).map((m) => m.syncIndexes().catch((e) => console.warn(`[db] index sync ${m.modelName}: ${e.message}`))));
+      }
       return true;
-    })
-    .catch((err) => {
-      console.warn(`[db] MongoDB unavailable (${err.message}), using in-memory store`);
-      mongoose.disconnect().catch(() => {});
+    } catch (err) {
+      console.error(`[db] MongoDB unavailable: ${err.message}`);
       return false;
-    })
-    .finally(() => {
+    } finally {
       pending = null;
-    });
+    }
+  })();
   return pending;
 }
 
-export const isConnected = () => connected && mongoose.connection.readyState === 1;
+// Routes use this to choose MongoDB or the in-memory store. It follows the
+// configuration, not the live link: a configured database is never swapped
+// for memory, so nothing saved can quietly disappear.
+export const isConnected = wantsDb;
+
+export const dbState = () => (!wantsDb() ? 'memory' : mongoose.connection.readyState === 1 ? 'mongodb' : 'connecting');

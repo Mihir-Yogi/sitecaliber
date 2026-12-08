@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
-import { connectDB } from './db.js';
+import { connectDB, wantsDb } from './db.js';
 import api from './routes/api.js';
 
 // The Express app on its own, so it can run as a normal server (index.js)
@@ -15,8 +15,12 @@ app.use(express.json({ limit: '20kb' }));
 app.set('trust proxy', true);
 
 // Connect once per process (serverless instances reuse it between requests).
-app.use((_req, _res, next) => {
-  connectDB(process.env.MONGODB_URI).then(() => next(), () => next());
+// If the database can't be reached, say so instead of saving nowhere.
+const NO_DB_NEEDED = new Set(['/api/health', '/api/content']);
+app.use(async (req, res, next) => {
+  if (!wantsDb() || NO_DB_NEEDED.has(req.path)) return next();
+  if (await connectDB(process.env.MONGODB_URI)) return next();
+  res.status(503).set('Retry-After', '5').json({ error: 'The server is busy for a moment. Please try again.' });
 });
 
 app.use('/api', api);

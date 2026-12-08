@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { isConnected } from '../db.js';
+import { dbState } from '../db.js';
 import { content } from '../content.js';
 import reviews from './reviews.js';
 import enquiries from './enquiries.js';
@@ -12,7 +12,8 @@ import { adminRouter } from '../auth.js';
 const router = Router();
 
 router.get('/health', (_req, res) => {
-  res.json({ ok: true, db: isConnected() ? 'mongodb' : 'memory' });
+  res.set('Cache-Control', 'no-store');
+  res.json({ ok: true, db: dbState() });
 });
 
 router.get('/content', (_req, res) => res.json(content));
