@@ -7,6 +7,7 @@ import api from './routes/api.js';
 // The Express app on its own, so it can run as a normal server (index.js)
 // or as a Vercel serverless function (api/index.js).
 const app = express();
+app.disable('x-powered-by'); // don't tell visitors which server software runs here
 
 app.use(cors({ origin: process.env.CLIENT_ORIGIN || 'http://localhost:5173' }));
 app.use(express.json({ limit: '20kb' }));
