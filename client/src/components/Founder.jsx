@@ -50,12 +50,18 @@ export default function Founder({ data, contact = {} }) {
 
       // The green dot on the label breathes softly.
       gsap.fromTo('.fd-ring', { scale: 1, autoAlpha: 0.55 }, { scale: 2.8, autoAlpha: 0, duration: 1.8, ease: 'power2.out', repeat: -1, repeatDelay: 0.6 });
-      // A gentle drift of the photo inside its frame while scrolling past.
+    }, root.current);
+
+    // Computers only: a gentle drift of the photo inside its frame while
+    // scrolling past. The photo is a little taller than the frame there
+    // (founder.css), so the drift never uncovers an edge. Phones keep it still.
+    const mm = gsap.matchMedia(root.current);
+    mm.add('(min-width: 800px) and (hover: hover) and (pointer: fine)', () => {
       gsap.fromTo('.fd-photo img', { yPercent: -4 }, {
         yPercent: 4, ease: 'none',
         scrollTrigger: { trigger: '.fd-photo', start: 'top bottom', end: 'bottom top', scrub: true },
       });
-    }, root.current);
+    });
 
     // Mouse only: the WhatsApp link leans in like a magnet.
     const offs = [];
@@ -86,7 +92,7 @@ export default function Founder({ data, contact = {} }) {
       }
     }
 
-    return () => { io?.disconnect(); offs.forEach((f) => f()); ctx.revert(); };
+    return () => { io?.disconnect(); offs.forEach((f) => f()); mm.revert(); ctx.revert(); };
   }, []);
 
   return (
