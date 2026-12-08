@@ -143,7 +143,7 @@ export function DayBars({ series, field, label, height = 180 }) {
             ))}
           </div>
           {h && (
-            <div className="dk-tip" role="status" style={{ left: `${((hover + 0.5) / series.length) * 100}%` }}>
+            <div className="dk-tip" role="status" style={tipPlace(hover, series.length)}>
               <b>{num(h[field])}</b>
               <span>{dayLabel(h.day)}</span>
             </div>
@@ -152,6 +152,13 @@ export function DayBars({ series, field, label, height = 180 }) {
       )}
     </figure>
   );
+}
+
+// Centre the tooltip on its bar, but keep it inside the chart near the edges.
+function tipPlace(i, n) {
+  const pct = ((i + 0.5) / n) * 100;
+  const shift = pct < 15 ? 0 : pct > 85 ? 100 : 50;
+  return { left: `${pct}%`, transform: `translateX(-${shift}%)` };
 }
 
 function niceStep(max) {

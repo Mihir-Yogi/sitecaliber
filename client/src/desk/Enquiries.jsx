@@ -106,7 +106,7 @@ export default function Enquiries({ filter: startFilter = 'all', openId, onAuthL
               <circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" strokeWidth="1.5" />
               <path d="M10.5 10.5L14 14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
             </svg>
-            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search names, notes, features" aria-label="Search enquiries" />
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search enquiries" aria-label="Search enquiries" />
           </label>
           {list.length > 0 && (
             <a className="dk-act" href="/api/enquiries/export.csv" download>
