@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { api, send } from './api.js';
-import { reduced } from './ui.jsx';
+import { reduced, settle } from './ui.jsx';
 import Overview from './Overview.jsx';
 import Enquiries from './Enquiries.jsx';
 import ReviewsPage from './ReviewsPage.jsx';
 import Visitors from './Visitors.jsx';
+import WorkPage from './WorkPage.jsx';
 
 // The private admin desk. The password is sent once to the server, which
 // checks it against a stored hash and answers with an httpOnly session cookie.
@@ -21,6 +22,11 @@ const PAGES = [
     id: 'enquiries',
     label: 'Enquiries',
     icon: 'M3 5.5h14v9H3zM3 6l7 5 7-5',
+  },
+  {
+    id: 'work',
+    label: 'Work',
+    icon: 'M3.5 4.5h13v11h-13zM3.5 12.5l3.8-3.6 3 2.8 2.2-2 4 3.6',
   },
   {
     id: 'reviews',
@@ -49,7 +55,11 @@ function SignIn({ onIn }) {
   useLayoutEffect(() => {
     if (reduced()) return;
     const tw = gsap.from(card.current, { y: 24, autoAlpha: 0, duration: 0.9, ease: 'expo.out' });
-    return () => tw.kill();
+    const stop = settle(tw);
+    return () => {
+      stop();
+      tw.kill();
+    };
   }, []);
 
   const submit = async (e) => {
@@ -75,7 +85,7 @@ function SignIn({ onIn }) {
         <h1>
           Your <em>desk</em>
         </h1>
-        <p>Sign in to follow up on enquiries, look after your reviews and see who is visiting.</p>
+        <p>Sign in to follow up on enquiries, add your work, look after reviews and see who is visiting.</p>
         <label>
           <span>Password</span>
           <input type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="current-password" autoFocus />
@@ -134,7 +144,11 @@ function Shell({ onOut, onAuthLost }) {
   useLayoutEffect(() => {
     if (reduced() || !main.current) return;
     const tw = gsap.fromTo(main.current, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.35, ease: 'power2.out' });
-    return () => tw.kill();
+    const stop = settle(tw);
+    return () => {
+      stop();
+      tw.kill();
+    };
   }, [route.page]);
 
   // The tab title shows waiting enquiries, so you notice from another tab.
@@ -175,6 +189,7 @@ function Shell({ onOut, onAuthLost }) {
       <main className="dk-main" ref={main}>
         {route.page === 'overview' && <Overview go={go} onAuthLost={onAuthLost} />}
         {route.page === 'enquiries' && <Enquiries filter={route.filter} openId={route.id} onAuthLost={onAuthLost} onChange={refreshBadge} />}
+        {route.page === 'work' && <WorkPage onAuthLost={onAuthLost} />}
         {route.page === 'reviews' && <ReviewsPage onAuthLost={onAuthLost} onChange={refreshBadge} />}
         {route.page === 'visitors' && <Visitors onAuthLost={onAuthLost} />}
       </main>

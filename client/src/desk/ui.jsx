@@ -4,7 +4,17 @@ import gsap from 'gsap';
 // Small shared pieces for the desk.
 
 export const STATUS = { new: 'New', talking: 'Talking', won: 'Won', lost: 'Lost' };
-export const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Skip motion if the visitor asked for less, or the page opened in a tab that
+// isn't on screen (its animation clock is paused, nobody would see it anyway).
+export const reduced = () => document.hidden || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Fade-ins hide things first. If the tab goes off screen mid-fade the animation
+// clock pauses, which could leave the page faded out; this timer finishes the
+// fade regardless. Returns the cleanup that cancels it.
+export function settle(...tweens) {
+  const t = setTimeout(() => tweens.forEach((tw) => tw.progress(1)), 1500);
+  return () => clearTimeout(t);
+}
 export const rupees = (n) => `₹${Math.round(n || 0).toLocaleString('en-IN')}`;
 export const num = (n) => Math.round(n || 0).toLocaleString('en-IN');
 
@@ -59,7 +69,11 @@ export function useRise(ref, deps = []) {
     const els = ref.current.querySelectorAll('[data-rise]');
     // clearProps: a leftover transform would trap the phone's full-screen enquiry sheet.
     const tw = gsap.from(els, { y: 18, autoAlpha: 0, duration: 0.7, ease: 'expo.out', stagger: 0.05, clearProps: 'transform,opacity,visibility' });
-    return () => tw.revert();
+    const stop = settle(tw);
+    return () => {
+      stop();
+      tw.revert();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
 }

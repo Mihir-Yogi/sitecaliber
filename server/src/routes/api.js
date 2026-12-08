@@ -5,6 +5,8 @@ import reviews from './reviews.js';
 import enquiries from './enquiries.js';
 import track from './track.js';
 import desk from './desk.js';
+import work from './work.js';
+import media from './media.js';
 import { adminRouter } from '../auth.js';
 
 const router = Router();
@@ -19,5 +21,7 @@ router.use('/enquiries', enquiries);
 router.use('/track', track);
 router.use('/admin', adminRouter);
 router.use('/desk', desk);
+router.use('/work', work);
+router.use('/media', media);
 
 export default router;

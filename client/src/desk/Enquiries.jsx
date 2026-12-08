@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { api, send } from './api.js';
-import { Empty, STATUS, ago, reduced, rupees, useRise, when } from './ui.jsx';
+import { Empty, STATUS, ago, reduced, rupees, settle, useRise, when } from './ui.jsx';
 
 const SOURCE = { brief: 'Project brief', estimate: 'Cost estimate' };
 const VIA = { whatsapp: 'WhatsApp', email: 'email' };
@@ -169,7 +169,11 @@ function Detail({ e, onUpdate, onDelete, onClose }) {
   useLayoutEffect(() => {
     if (reduced() || !panel.current) return;
     const tw = gsap.from(panel.current.children, { y: 14, autoAlpha: 0, duration: 0.5, ease: 'power3.out', stagger: 0.04 });
-    return () => tw.revert();
+    const stop = settle(tw);
+    return () => {
+      stop();
+      tw.revert();
+    };
   }, []);
 
   // Notes save by themselves a moment after you stop typing.

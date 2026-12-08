@@ -205,6 +205,13 @@ export const content = {
       },
     ],
   },
+  // Design gallery: filled from the desk (Work → Designs). Hidden until the first design is added.
+  designs: {
+    tagline: 'Design work',
+    headline: { before: 'Designs that', accent: 'get noticed', after: 'online and in print.' },
+    subline: 'Instagram posts, business cards, menus and posters made for local brands.',
+    more: 'Show more designs',
+  },
   reviews: {
     tagline: 'Reviews',
     headline: { before: 'What clients', accent: 'say', after: 'about us.' },

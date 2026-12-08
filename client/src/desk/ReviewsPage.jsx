@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { api, send } from './api.js';
-import { Empty, Stars, reduced, useRise, when } from './ui.jsx';
+import { Empty, Stars, reduced, settle, useRise, when } from './ui.jsx';
 
 // Reviews written on the website. They go live straight away; hide or delete any you don't want.
 export default function ReviewsPage({ onAuthLost, onChange }) {
@@ -32,7 +32,11 @@ export default function ReviewsPage({ onAuthLost, onChange }) {
   useLayoutEffect(() => {
     if (reduced() || !listEl.current) return;
     const tw = gsap.from(listEl.current.querySelectorAll('.dk-row'), { y: 16, autoAlpha: 0, duration: 0.55, ease: 'expo.out', stagger: 0.04 });
-    return () => tw.revert();
+    const stop = settle(tw);
+    return () => {
+      stop();
+      tw.revert();
+    };
   }, [view]);
 
   const onStatus = async (id, status) => {

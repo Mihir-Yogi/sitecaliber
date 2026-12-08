@@ -9,6 +9,7 @@ import Process from './components/Process.jsx';
 import Services from './components/Services.jsx';
 import Inquiry from './components/Inquiry.jsx';
 import Reviews from './components/Reviews.jsx';
+import Designs from './components/Designs.jsx';
 import Footer from './components/Footer.jsx';
 import { smoothAnchors, keepTriggersFresh } from './motion/scroll.js';
 import { startTracking } from './track.js';
@@ -38,6 +39,24 @@ export default function App() {
     return () => ctrl.abort();
   }, []);
 
+  // Real work added from the desk. Until a website is added, the wall keeps the sample concepts.
+  // null until the list arrives, so the wall never flashes samples before real work.
+  const [work, setWork] = useState(null);
+  useEffect(() => {
+    const ctrl = new AbortController();
+    fetch('/api/work', { signal: ctrl.signal })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => setWork({ websites: data?.websites || [], designs: data?.designs || [] }))
+      .catch((e) => e.name !== 'AbortError' && setWork({ websites: [], designs: [] }));
+    return () => ctrl.abort();
+  }, []);
+
+  const wall = !work
+    ? []
+    : work.websites.length
+    ? work.websites.map((w) => ({ title: w.title, category: w.category, url: w.url, phone: w.phone, image: w.images[0]?.src || `/api/media/${w.images[0]?.id}` }))
+    : content.showcase || [];
+
   return (
     <main>
       <section className="hero">
@@ -57,7 +76,8 @@ export default function App() {
         </div>
       </section>
 
-      {content.showcase?.length > 0 && <Showcase items={content.showcase} work={content.work} />}
+      {wall.length > 0 && <Showcase items={wall} work={content.work} />}
+      {content.designs && work?.designs.length > 0 && <Designs data={content.designs} items={work.designs} />}
       {content.founder && <Founder data={content.founder} contact={content.contact} />}
       {content.process && <Process data={content.process} />}
       {content.services && <Services data={content.services} contact={content.contact} />}

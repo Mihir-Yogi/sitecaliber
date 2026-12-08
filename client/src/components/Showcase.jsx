@@ -15,12 +15,26 @@ const SPLITS = [0.62, 0.4, 0.7, 0.48, 0.34, 0.58, 0.44, 0.66, 0.52, 0.38];
 // One wide column per desktop site and one narrow column per phone screen. Each
 // column shows its site on top and another site (half the list away) below it,
 // so every screen appears twice per loop but never twice side by side.
+const MIN_COLUMNS = 10; // a short list of real projects is repeated until the wall is full
+
+// Repeats a list until it has at least n entries.
+const fill = (list, n) => (list.length ? Array.from({ length: Math.max(list.length, n) }, (_, k) => list[k % list.length]) : []);
+
 function buildColumns(items) {
-  const desk = items.filter((it) => !isPhone(it));
-  const mob = items.filter(isPhone);
-  const pair = (list, k) => [list[k], list[(k + Math.max(1, Math.floor(list.length / 2))) % list.length]];
-  const wide = desk.map((_, k) => ({ kind: 'wide', tiles: pair(desk, k) }));
-  const narrow = mob.map((_, k) => ({ kind: 'narrow', tiles: pair(mob, k) }));
+  const deskOnly = items.filter((it) => !isPhone(it));
+  const mobOnly = items.filter(isPhone);
+  // Share the minimum between wide (computer) and narrow (phone) columns in proportion.
+  const want = (n) => (items.length ? Math.ceil((MIN_COLUMNS * n) / items.length) : 0);
+  const desk = fill(deskOnly, want(deskOnly.length));
+  const mob = fill(mobOnly, want(mobOnly.length));
+  // The second screen in a column comes from about half the list away, never the same project.
+  const pair = (list, k, unique) => {
+    let off = Math.max(1, Math.floor(list.length / 2));
+    while (unique > 1 && off % unique === 0) off += 1;
+    return [list[k], list[(k + off) % list.length]];
+  };
+  const wide = desk.map((_, k) => ({ kind: 'wide', tiles: pair(desk, k, deskOnly.length) }));
+  const narrow = mob.map((_, k) => ({ kind: 'narrow', tiles: pair(mob, k, mobOnly.length) }));
   // Spread the narrow columns evenly between the wide ones.
   const cols = [];
   const total = narrow.length;
@@ -44,6 +58,7 @@ export default function Showcase({ items, work }) {
   const head = useRef(null);
   const stage = useRef(null);
   const moved = useRef(0); // how far the current press has dragged, to tell clicks from drags
+  const itemsKey = items.map((it) => `${it.title}|${it.image || it.mock}|${it.phone ? 1 : 0}|${it.url || ''}`).join('~');
   const cols = buildColumns(items);
   const panels = Array.from({ length: COPIES }, (_, c) => cols.map((col, i) => ({ col, key: `${c}-${i}` }))).flat();
 
@@ -254,7 +269,8 @@ export default function Showcase({ items, work }) {
       headIn?.scrollTrigger?.kill();
       headIn?.revert();
     };
-  }, [items]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [itemsKey]);
 
   return (
     <section className="sc" id="work" ref={section} aria-labelledby="work-title">
