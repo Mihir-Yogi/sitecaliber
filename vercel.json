@@ -5,25 +5,25 @@
   "outputDirectory": "client/dist",
   "redirects": [
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "www.sitecaliber.in"
         }
       ],
-      "destination": "https://sitecaliber.in/:path*",
+      "destination": "https://sitecaliber.in/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "sitecaliber.vercel.app"
         }
       ],
-      "destination": "https://sitecaliber.in/:path*",
+      "destination": "https://sitecaliber.in/$1",
       "permanent": true
     },
     {
