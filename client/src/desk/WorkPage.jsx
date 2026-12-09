@@ -171,6 +171,7 @@ export default function WorkPage({ onAuthLost }) {
           key={editing.id || 'new'}
           item={editing.isNew ? null : editing}
           startKind={editing.kind}
+          others={list.filter((w) => w.kind === 'website' && w.published && w.id !== editing.id)}
           onClose={() => setEditing(null)}
           onSaved={onSaved}
           onDeleted={onDeleted}
@@ -181,14 +182,15 @@ export default function WorkPage({ onAuthLost }) {
   );
 }
 
-function Editor({ item, startKind, onClose, onSaved, onDeleted, onAuthLost }) {
+function Editor({ item, startKind, others, onClose, onSaved, onDeleted, onAuthLost }) {
   const isNew = !item;
   const [kind, setKind] = useState(item?.kind || startKind);
   const [title, setTitle] = useState(item?.title || '');
   const [category, setCategory] = useState(item?.category || '');
   const [url, setUrl] = useState(item?.url || '');
   const [phone, setPhone] = useState(!!item?.phone);
-  const [size, setSize] = useState(item?.size || 'auto'); // frame size on the wall
+  const [ratio, setRatio] = useState(item?.ratio || 0); // block shape on the wall (0 = Auto)
+  const [solo, setSolo] = useState(!!item?.solo); // a whole column to itself
   const [focus, setFocus] = useState(item?.focus || DEFAULT_FOCUS); // which part of the screenshot shows
   const [published, setPublished] = useState(item ? item.published : true);
   const [images, setImages] = useState(item?.images || []); // { id, src, width, height }
@@ -277,7 +279,7 @@ function Editor({ item, startKind, onClose, onSaved, onDeleted, onAuthLost }) {
     if (!images.length) return setError(many ? 'Add at least one image.' : 'Add a screenshot of the website.');
     if (!title.trim()) return setError('Give it a name.');
     setBusy('Saving…');
-    const body = { kind, title, category, url: kind === 'website' ? url : '', phone: kind === 'website' && phone, size, focus, published, images };
+    const body = { kind, title, category, url: kind === 'website' ? url : '', phone: kind === 'website' && phone, ratio, solo, focus, published, images };
     try {
       const out = isNew ? await send('/work', 'POST', body) : await send(`/work/${item.id}`, 'PATCH', body);
       dropUnused(images);
@@ -419,7 +421,17 @@ function Editor({ item, startKind, onClose, onSaved, onDeleted, onAuthLost }) {
           )}
 
           {kind === 'website' && images.length > 0 && (
-            <Framer src={mediaUrl(images[0])} phone={phone} size={size} focus={focus} onSize={setSize} onFocus={setFocus} />
+            <Framer
+              src={mediaUrl(images[0])}
+              phone={phone}
+              ratio={ratio}
+              solo={solo}
+              focus={focus}
+              wall={others.map((w) => ({ id: w.id, title: w.title, phone: w.phone, ratio: w.ratio, solo: w.solo, focus: w.focus, src: mediaUrl(w.images[0]) }))}
+              onRatio={setRatio}
+              onSolo={setSolo}
+              onFocus={setFocus}
+            />
           )}
 
           <label className="dk-field">

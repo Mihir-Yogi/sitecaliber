@@ -18,9 +18,11 @@ const workSchema = new mongoose.Schema(
     category: { type: String, trim: true, maxlength: 40, default: '' },
     url: { type: String, trim: true, maxlength: 300, default: '' },
     phone: { type: Boolean, default: false }, // website screenshot taken on a phone
-    // Wall framing for websites: the frame's height (auto/short/medium/tall) and
-    // which part of the screenshot shows in it (x/y 0–100, zoom 1–2.5).
-    size: { type: String, enum: ['auto', 'short', 'medium', 'tall'], default: 'auto' },
+    // Wall framing for websites: the block's shape (width / height, 0 = Auto),
+    // whether it stands alone at full height, and which part of the screenshot
+    // shows in it (x/y 0–100, zoom 1–2.5).
+    ratio: { type: Number, default: 0 },
+    solo: { type: Boolean, default: false },
     focus: { x: { type: Number, default: 50 }, y: { type: Number, default: 0 }, zoom: { type: Number, default: 1 } },
     images: { type: [imageSchema], default: [] },
     published: { type: Boolean, default: true, index: true },

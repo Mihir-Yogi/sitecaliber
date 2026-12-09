@@ -3,50 +3,13 @@ import gsap from 'gsap';
 import { Observer } from 'gsap/Observer';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Screen, { isPhone } from '../showcase/Screen.jsx';
-import { columnSplit } from '../showcase/frame.js';
+import { buildColumns, columnBox } from '../showcase/frame.js';
 import '../showcase/showcase.css';
 
 gsap.registerPlugin(Observer, ScrollTrigger);
 
 const COPIES = 2; // the columns repeat so the curved wall never shows a gap
 const AUTO_SPEED = 34; // px per second, right to left
-
-// One wide column per desktop site and one narrow column per phone screen. Each
-// column shows its site on top and another site (half the list away) below it,
-// so every screen appears twice per loop but never twice side by side.
-const MIN_COLUMNS = 10; // a short list of real projects is repeated until the wall is full
-
-// Repeats a list until it has at least n entries.
-const fill = (list, n) => (list.length ? Array.from({ length: Math.max(list.length, n) }, (_, k) => list[k % list.length]) : []);
-
-function buildColumns(items) {
-  const deskOnly = items.filter((it) => !isPhone(it));
-  const mobOnly = items.filter(isPhone);
-  // Share the minimum between wide (computer) and narrow (phone) columns in proportion.
-  const want = (n) => (items.length ? Math.ceil((MIN_COLUMNS * n) / items.length) : 0);
-  const desk = fill(deskOnly, want(deskOnly.length));
-  const mob = fill(mobOnly, want(mobOnly.length));
-  // The second screen in a column comes from about half the list away, never the same project.
-  const pair = (list, k, unique) => {
-    let off = Math.max(1, Math.floor(list.length / 2));
-    while (unique > 1 && off % unique === 0) off += 1;
-    return [list[k], list[(k + off) % list.length]];
-  };
-  const wide = desk.map((_, k) => ({ kind: 'wide', tiles: pair(desk, k, deskOnly.length) }));
-  const narrow = mob.map((_, k) => ({ kind: 'narrow', tiles: pair(mob, k, mobOnly.length) }));
-  // Spread the narrow columns evenly between the wide ones.
-  const cols = [];
-  const total = narrow.length;
-  let placed = 0;
-  wide.forEach((c, k) => {
-    cols.push(c);
-    while (placed < Math.round(((k + 1) * total) / wide.length)) cols.push(narrow[placed++]);
-  });
-  cols.push(...narrow.slice(placed));
-  // Each column splits its height differently so the wall reads as one dense
-  // mosaic, unless the owner gave a screen a fixed size (see showcase/frame.js).
-  return cols.map((c, k) => ({ ...c, split: columnSplit(c.tiles[0], c.tiles[1], k) }));
-}
 
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -59,8 +22,12 @@ export default function Showcase({ items, work }) {
   const head = useRef(null);
   const stage = useRef(null);
   const moved = useRef(0); // how far the current press has dragged, to tell clicks from drags
-  const itemsKey = items.map((it) => `${it.title}|${it.image || it.mock}|${it.phone ? 1 : 0}|${it.url || ''}|${it.size || ''}`).join('~');
-  const cols = buildColumns(items);
+  const itemsKey = items.map((it) => `${it.title}|${it.image || it.mock}|${it.phone ? 1 : 0}|${it.url || ''}|${it.ratio || 0}|${it.solo ? 1 : 0}`).join('~');
+  // Each column is one wide (computer) or narrow (phone) slot holding one or two
+  // projects; frame.js keeps every project's own frame shape (see columnBox).
+  const cols = buildColumns(items, isPhone);
+  const colsRef = useRef(cols);
+  colsRef.current = cols;
   const panels = Array.from({ length: COPIES }, (_, c) => cols.map((col, i) => ({ col, key: `${c}-${i}` }))).flat();
 
   useEffect(() => {
@@ -109,10 +76,12 @@ export default function Showcase({ items, work }) {
       const dip = cut * (edge - 1);
       section.current.style.setProperty('--dip', `${Math.round(dip)}px`);
       let s = 0;
-      pos = els.map((el) => {
-        const wide = el.dataset.kind === 'wide';
-        const w = Math.round(h * (wide ? (phone ? 0.44 : 0.56) : (phone ? 0.27 : 0.3)));
+      const list = colsRef.current;
+      pos = els.map((el, k) => {
+        const col = list[k % list.length];
+        const { w, top } = columnBox(col.tiles.map((t) => ({ phone: isPhone(t), ratio: t.ratio })), h, gap, phone, k % list.length);
         el.style.width = `${w}px`;
+        el.style.setProperty('--top', `${top}px`);
         el.style.height = `${h}px`;
         el.style.setProperty('--w', `${w}px`);
         el.style.setProperty('--gap', `${gap}px`);
@@ -300,7 +269,7 @@ export default function Showcase({ items, work }) {
           </div>
         ))}
         {panels.map(({ col, key }) => (
-          <div key={key} className={`sc-col is-${col.kind}`} data-kind={col.kind} style={{ '--split': col.split }} aria-hidden="true">
+          <div key={key} className={`sc-col is-${col.kind}`} data-kind={col.kind} aria-hidden="true">
             {col.tiles.map((item, t) => (
               <div
                 key={t}

@@ -19,14 +19,16 @@ const view = (w) => ({
   category: w.category,
   url: w.url,
   phone: !!w.phone,
-  size: SIZES.includes(w.size) ? w.size : 'auto',
+  ratio: cleanRatio(w.ratio),
+  solo: !!w.solo,
   focus: cleanFocus(w.focus),
   images: (w.images || []).map((i) => ({ id: i.id, src: mediaSrc(i.id), width: i.width || 0, height: i.height || 0 })),
   published: w.published,
   date: w.createdAt,
 });
 
-const SIZES = ['auto', 'short', 'medium', 'tall'];
+// 0 = Auto (the wall picks); otherwise width / height of the block, 0.4–2.2.
+const cleanRatio = (r) => (Number(r) > 0 ? Math.round(Math.min(2.2, Math.max(0.4, Number(r))) * 1000) / 1000 : 0);
 const num = (v, lo, hi, d) => (Number.isFinite(Number(v)) && v !== null && v !== '' ? Math.min(hi, Math.max(lo, Number(v))) : d);
 const cleanFocus = (f) => ({
   x: Math.round(num(f?.x, 0, 100, 50) * 10) / 10,
@@ -67,7 +69,8 @@ function read(body, partial = false) {
     data.url = url;
   }
   if ('phone' in b) data.phone = !!b.phone;
-  if ('size' in b) data.size = SIZES.includes(b.size) ? b.size : 'auto';
+  if ('ratio' in b) data.ratio = cleanRatio(b.ratio);
+  if ('solo' in b) data.solo = !!b.solo;
   if ('focus' in b) data.focus = cleanFocus(b.focus);
   if ('published' in b) data.published = !!b.published;
   if (!partial || 'images' in b) {
