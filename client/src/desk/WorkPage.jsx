@@ -3,6 +3,8 @@ import gsap from 'gsap';
 import { api, send } from './api.js';
 import { Empty, reduced, settle, useRise } from './ui.jsx';
 import { discardImage, mediaUrl, prepareImage, uploadImage } from './images.js';
+import Framer from './Framer.jsx';
+import { DEFAULT_FOCUS } from '../showcase/frame.js';
 
 const KINDS = {
   website: {
@@ -186,6 +188,8 @@ function Editor({ item, startKind, onClose, onSaved, onDeleted, onAuthLost }) {
   const [category, setCategory] = useState(item?.category || '');
   const [url, setUrl] = useState(item?.url || '');
   const [phone, setPhone] = useState(!!item?.phone);
+  const [size, setSize] = useState(item?.size || 'auto'); // frame size on the wall
+  const [focus, setFocus] = useState(item?.focus || DEFAULT_FOCUS); // which part of the screenshot shows
   const [published, setPublished] = useState(item ? item.published : true);
   const [images, setImages] = useState(item?.images || []); // { id, src, width, height }
   const fresh = useRef([]); // ids uploaded in this editor, not saved yet
@@ -248,6 +252,7 @@ function Editor({ item, startKind, onClose, onSaved, onDeleted, onAuthLost }) {
         const up = await uploadImage(ready);
         fresh.current.push(up.id);
         setImages((cur) => (many ? [...cur, up] : [up]));
+        if (!many) setFocus({ ...DEFAULT_FOCUS }); // a new screenshot starts at its top
       }
     } catch (e) {
       fail(e);
@@ -272,7 +277,7 @@ function Editor({ item, startKind, onClose, onSaved, onDeleted, onAuthLost }) {
     if (!images.length) return setError(many ? 'Add at least one image.' : 'Add a screenshot of the website.');
     if (!title.trim()) return setError('Give it a name.');
     setBusy('Saving…');
-    const body = { kind, title, category, url: kind === 'website' ? url : '', phone: kind === 'website' && phone, published, images };
+    const body = { kind, title, category, url: kind === 'website' ? url : '', phone: kind === 'website' && phone, size, focus, published, images };
     try {
       const out = isNew ? await send('/work', 'POST', body) : await send(`/work/${item.id}`, 'PATCH', body);
       dropUnused(images);
@@ -405,7 +410,16 @@ function Editor({ item, startKind, onClose, onSaved, onDeleted, onAuthLost }) {
                   </button>
                 ))}
               </div>
+              <small className="dk-muted">
+                {phone
+                  ? 'Best: a normal phone screenshot, for example 1170 × 2532 px. A full-page one works too.'
+                  : 'Best: 1440 × 1100 px (the top of the page), or a full-page screenshot and pick the part below.'}
+              </small>
             </div>
+          )}
+
+          {kind === 'website' && images.length > 0 && (
+            <Framer src={mediaUrl(images[0])} phone={phone} size={size} focus={focus} onSize={setSize} onFocus={setFocus} />
           )}
 
           <label className="dk-field">

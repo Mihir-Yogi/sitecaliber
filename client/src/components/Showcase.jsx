@@ -3,14 +3,13 @@ import gsap from 'gsap';
 import { Observer } from 'gsap/Observer';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Screen, { isPhone } from '../showcase/Screen.jsx';
+import { columnSplit } from '../showcase/frame.js';
 import '../showcase/showcase.css';
 
 gsap.registerPlugin(Observer, ScrollTrigger);
 
 const COPIES = 2; // the columns repeat so the curved wall never shows a gap
 const AUTO_SPEED = 34; // px per second, right to left
-// Each column splits its height differently so the wall reads as one dense mosaic.
-const SPLITS = [0.62, 0.4, 0.7, 0.48, 0.34, 0.58, 0.44, 0.66, 0.52, 0.38];
 
 // One wide column per desktop site and one narrow column per phone screen. Each
 // column shows its site on top and another site (half the list away) below it,
@@ -44,7 +43,9 @@ function buildColumns(items) {
     while (placed < Math.round(((k + 1) * total) / wide.length)) cols.push(narrow[placed++]);
   });
   cols.push(...narrow.slice(placed));
-  return cols.map((c, k) => ({ ...c, split: SPLITS[k % SPLITS.length] }));
+  // Each column splits its height differently so the wall reads as one dense
+  // mosaic, unless the owner gave a screen a fixed size (see showcase/frame.js).
+  return cols.map((c, k) => ({ ...c, split: columnSplit(c.tiles[0], c.tiles[1], k) }));
 }
 
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -58,7 +59,7 @@ export default function Showcase({ items, work }) {
   const head = useRef(null);
   const stage = useRef(null);
   const moved = useRef(0); // how far the current press has dragged, to tell clicks from drags
-  const itemsKey = items.map((it) => `${it.title}|${it.image || it.mock}|${it.phone ? 1 : 0}|${it.url || ''}`).join('~');
+  const itemsKey = items.map((it) => `${it.title}|${it.image || it.mock}|${it.phone ? 1 : 0}|${it.url || ''}|${it.size || ''}`).join('~');
   const cols = buildColumns(items);
   const panels = Array.from({ length: COPIES }, (_, c) => cols.map((col, i) => ({ col, key: `${c}-${i}` }))).flat();
 

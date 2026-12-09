@@ -80,7 +80,7 @@ export default function App() {
   const wall = !work
     ? []
     : work.websites.length
-    ? work.websites.map((w) => ({ title: w.title, category: w.category, url: w.url, phone: w.phone, image: w.images[0]?.src || `/api/media/${w.images[0]?.id}` }))
+    ? work.websites.map((w) => ({ title: w.title, category: w.category, url: w.url, phone: w.phone, size: w.size, focus: w.focus, image: w.images[0]?.src || `/api/media/${w.images[0]?.id}` }))
     : content.showcase || [];
 
   return (

@@ -405,3 +405,26 @@ body.dk-locked { overflow: hidden; }
   .dk-wacts { grid-area: acts; margin-left: -8px; }
   .dk-sheet { width: 100%; border-left: 0; }
 }
+
+/* ---------- Wall framing (Framer.jsx) ---------- */
+.dk-frames { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px; }
+.dk-frame { display: grid; gap: 8px; max-width: 100%; }
+.dk-frame figcaption { font-size: 12.5px; color: var(--sub); line-height: 1.5; }
+.dk-frame-box {
+  position: relative; max-width: 100%; overflow: hidden; border-radius: 6px; border: 1px solid var(--line);
+  background: var(--soft); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.dk-frame-box:active { cursor: grabbing; }
+.dk-frame-box img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+.dk-map { position: relative; overflow: hidden; border-radius: 6px; border: 1px solid var(--line); background: var(--soft); }
+.dk-map img { width: 100%; display: block; opacity: .55; pointer-events: none; }
+.dk-map-box { position: absolute; box-sizing: border-box; border-radius: 2px; pointer-events: none; }
+.dk-map-box.is-desk { border: 2px solid var(--ink); background: rgba(255, 255, 255, .25); }
+.dk-map-box.is-phone { border: 2px dashed #2f6fed; }
+.dk-key { display: inline-block; width: 14px; height: 10px; margin-right: 4px; vertical-align: -1px; border-radius: 2px; }
+.dk-key.is-desk { border: 2px solid var(--ink); }
+.dk-key.is-phone { border: 2px dashed #2f6fed; }
+.dk-zoom { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 14px; }
+.dk-zoom input { flex: 1 1 140px; max-width: 260px; accent-color: var(--ink); }
+.dk-zoom span { min-width: 3.5em; color: var(--sub); }
+.dk-hide { display: none; }
