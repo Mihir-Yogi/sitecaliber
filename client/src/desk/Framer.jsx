@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import {
   DEFAULT_FOCUS, MAX_RATIO, MIN_RATIO, SHAPES, SOLO_MAX,
   buildColumns, cleanFocus, cleanRatio, columnBox, focusStyle,
@@ -59,12 +59,21 @@ function Frame({ src, aspect, focus, dims, onMove }) {
 }
 
 // A flat strip of the wall with this project highlighted, on a computer or a phone.
+// It sits in a fixed frame (no scrollbar), centred on this project.
 function WallPreview({ items, onPhone }) {
+  const box = useRef(null);
   const cols = buildColumns(items, (it) => !!it.phone);
+  useLayoutEffect(() => {
+    const el = box.current;
+    const me = el?.querySelector('.is-me');
+    if (!me) return;
+    const col = me.parentElement;
+    el.scrollLeft = col.offsetLeft + col.offsetWidth / 2 - el.clientWidth / 2;
+  });
   const H = onPhone ? 170 : 150;
   const gap = onPhone ? 3 : 4;
   return (
-    <div className={`dk-wall${onPhone ? ' is-phone' : ''}`}>
+    <div ref={box} className={`dk-wall${onPhone ? ' is-phone' : ''}`}>
       <div className="dk-wall-row" style={{ height: H, gap }}>
         {cols.map((col, i) => {
           const { w, top } = columnBox(col.tiles, H, gap, onPhone, i);
@@ -119,7 +128,7 @@ export default function Framer({ src, phone, ratio, solo, focus, wall, onRatio, 
 
       <div className="dk-fgroup">
         <span className="dk-sublabel">Block shape</span>
-        <div className="dk-seg" role="radiogroup" aria-label="Block shape">
+        <div className="dk-seg dk-seg-grid" role="radiogroup" aria-label="Block shape">
           <button type="button" role="radio" aria-checked={preset === 'auto'} className="dk-seg-b" onClick={() => onRatio(0)}>
             Auto
           </button>
@@ -149,10 +158,10 @@ export default function Framer({ src, phone, ratio, solo, focus, wall, onRatio, 
 
       <div className="dk-fgroup">
         <span className="dk-sublabel">Place on the wall</span>
-        <div className="dk-seg" role="radiogroup" aria-label="Place on the wall">
+        <div className="dk-seg dk-seg-grid is-two" role="radiogroup" aria-label="Place on the wall">
           {[
-            [false, 'Stacked with another'],
-            [true, 'Full height on its own'],
+            [false, 'Stacked'],
+            [true, 'Full height'],
           ].map(([v, label]) => (
             <button key={label} type="button" role="radio" aria-checked={solo === v} className="dk-seg-b" onClick={() => onSolo(v)}>
               {label}
@@ -162,7 +171,7 @@ export default function Framer({ src, phone, ratio, solo, focus, wall, onRatio, 
         <small className="dk-muted">
           {solo
             ? `It gets a whole column to itself, top to bottom.${r > SOLO_MAX ? ' Very wide shapes are trimmed a little at this height.' : ''}`
-            : 'It shares a column with one other project, one above the other.'}
+            : 'It shares a column with one other project, one above the other. Full height gives it a whole column instead.'}
         </small>
       </div>
 
@@ -213,7 +222,7 @@ export default function Framer({ src, phone, ratio, solo, focus, wall, onRatio, 
           </div>
         </div>
         <WallPreview items={wallItems} onPhone={onPhone} />
-        <small className="dk-muted">This project is outlined. Scroll sideways to see the whole wall, laid flat.</small>
+        <small className="dk-muted">Your wall laid flat, centred on this project (outlined).</small>
       </div>
     </div>
   );

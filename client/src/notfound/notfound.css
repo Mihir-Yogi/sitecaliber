@@ -64,3 +64,6 @@ a:focus-visible { outline: 1.5px dashed var(--ink); outline-offset: 3px; border-
   .nf-top img { height: 24px; width: auto; }
   .nf-title { max-width: 12ch; }
 }
+
+/* Nothing ever pushes the page sideways. */
+html, body { overflow-x: clip; }

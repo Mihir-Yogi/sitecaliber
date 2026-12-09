@@ -9,6 +9,15 @@ import '../showcase/showcase.css';
 gsap.registerPlugin(Observer, ScrollTrigger);
 
 const COPIES = 2; // the columns repeat so the curved wall never shows a gap
+// A column is a flat panel turned to face the viewer. Wide ones (a full-height
+// or wide-shaped project) are cut into strips no wider than this share of the
+// wall's height, each turned on its own, so they bend with the curve too.
+const STRIP = 0.3;
+const tilesOf = (col) => col.tiles.map((t) => ({ phone: isPhone(t), ratio: t.ratio }));
+const stripsOf = (col) => {
+  const rel = columnBox(tilesOf(col), 1000, 0, false).w / 1000; // width for its height
+  return rel <= 0.7 ? 1 : Math.ceil(rel / STRIP); // usual columns stay whole
+};
 const AUTO_SPEED = 34; // px per second, right to left
 
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -22,13 +31,27 @@ export default function Showcase({ items, work }) {
   const head = useRef(null);
   const stage = useRef(null);
   const moved = useRef(0); // how far the current press has dragged, to tell clicks from drags
+  // A project cut into strips shows its hover label once, in its first strip
+  // (where the label sits), whichever strip the pointer is over.
+  const hoverStrips = (e, on) => {
+    const tile = e.target.closest('.sc-tile');
+    if (!tile) return;
+    const t = [...tile.parentElement.children].indexOf(tile);
+    const first = stage.current.querySelector(`.sc-col[data-g="${e.currentTarget.dataset.g}"][data-strip="0"]`);
+    first?.querySelectorAll('.sc-tile')[t]?.classList.toggle('is-hover', on);
+  };
   const itemsKey = items.map((it) => `${it.title}|${it.image || it.mock}|${it.phone ? 1 : 0}|${it.url || ''}|${it.ratio || 0}|${it.solo ? 1 : 0}`).join('~');
   // Each column is one wide (computer) or narrow (phone) slot holding one or two
   // projects; frame.js keeps every project's own frame shape (see columnBox).
   const cols = buildColumns(items, isPhone);
   const colsRef = useRef(cols);
   colsRef.current = cols;
-  const panels = Array.from({ length: COPIES }, (_, c) => cols.map((col, i) => ({ col, key: `${c}-${i}` }))).flat();
+  const panels = Array.from({ length: COPIES }, (_, c) =>
+    cols.flatMap((col, i) => {
+      const n = stripsOf(col);
+      return Array.from({ length: n }, (_, j) => ({ col, i, j, n, key: `${c}-${i}-${j}` }));
+    })
+  ).flat();
 
   useEffect(() => {
     const st = stage.current;
@@ -77,16 +100,22 @@ export default function Showcase({ items, work }) {
       section.current.style.setProperty('--dip', `${Math.round(dip)}px`);
       let s = 0;
       const list = colsRef.current;
-      pos = els.map((el, k) => {
-        const col = list[k % list.length];
-        const { w, top } = columnBox(col.tiles.map((t) => ({ phone: isPhone(t), ratio: t.ratio })), h, gap, phone, k % list.length);
-        el.style.width = `${w}px`;
-        el.style.setProperty('--top', `${top}px`);
+      pos = els.map((el) => {
+        const i = +el.dataset.col;
+        const j = +el.dataset.strip;
+        const n = +el.dataset.strips;
+        const { w, top } = columnBox(tilesOf(list[i]), h, gap, phone, i);
+        const sw = w / n; // one strip's width
+        // Strips overlap by a hair so no seam shows where they meet at an angle.
+        el.style.width = `${n > 1 ? sw + 1 : w}px`;
         el.style.height = `${h}px`;
+        el.style.setProperty('--top', `${top}px`);
         el.style.setProperty('--w', `${w}px`);
         el.style.setProperty('--gap', `${gap}px`);
-        const p = s + w / 2;
-        s += w + gap;
+        el.firstChild.style.width = `${w}px`;
+        el.firstChild.style.transform = j ? `translateX(${-j * sw}px)` : '';
+        const p = s + j * sw + sw / 2;
+        if (j === n - 1) s += w + gap;
         return p;
       });
       L = s || 1; // no columns yet (projects still loading)
@@ -268,8 +297,20 @@ export default function Showcase({ items, work }) {
             <i />
           </div>
         ))}
-        {panels.map(({ col, key }) => (
-          <div key={key} className={`sc-col is-${col.kind}`} data-kind={col.kind} aria-hidden="true">
+        {panels.map(({ col, i, j, n, key }) => (
+          <div
+            key={key}
+            className={`sc-col is-${col.kind}`}
+            data-kind={col.kind}
+            data-col={i}
+            data-strip={j}
+            data-strips={n}
+            data-g={key.replace(/-\d+$/, '')}
+            aria-hidden="true"
+            onPointerOver={n > 1 ? (e) => hoverStrips(e, true) : undefined}
+            onPointerOut={n > 1 ? (e) => hoverStrips(e, false) : undefined}
+          >
+            <div className="sc-in">
             {col.tiles.map((item, t) => (
               <div
                 key={t}
@@ -280,6 +321,7 @@ export default function Showcase({ items, work }) {
                 <Screen item={item} />
               </div>
             ))}
+            </div>
           </div>
         ))}
       </div>

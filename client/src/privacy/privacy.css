@@ -62,3 +62,6 @@ a:focus-visible { outline: 1.5px dashed var(--ink); outline-offset: 3px; border-
   .pv-tag::after { display: none; }
   .pv-sub { margin-left: 0; }
 }
+
+/* Nothing ever pushes the page sideways. */
+html, body { overflow-x: clip; }

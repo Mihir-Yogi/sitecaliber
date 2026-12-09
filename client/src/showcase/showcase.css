@@ -19,10 +19,11 @@
 .sc-edge i:nth-child(4) { right: 72%; -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px); }
 
 .sc-col {
-  position: absolute; left: 50%; top: 0;
-  display: flex; flex-direction: column; gap: var(--gap, 10px);
+  position: absolute; left: 50%; top: 0; overflow: hidden;
   will-change: transform; backface-visibility: hidden; visibility: hidden;
 }
+/* The column's content; a strip of a wide column shows its own slice of it. */
+.sc-in { display: flex; flex-direction: column; gap: var(--gap, 10px); height: 100%; }
 .sc-tile {
   position: relative; overflow: hidden; border-radius: 4px; min-height: 0;
   background: #fff; outline: 1px solid rgba(0, 0, 0, .07); outline-offset: -1px;
@@ -40,7 +41,7 @@
   font: 500 11px/1.3 Inter, system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   opacity: 0; transform: translateY(4px); transition: opacity .25s, transform .25s; pointer-events: none;
 }
-.sc-stage:not(.grabbing) .sc-tile:hover::after { opacity: 1; transform: none; }
+.sc-stage:not(.grabbing) .sc-tile:hover::after, .sc-stage:not(.grabbing) .sc-tile.is-hover::after { opacity: 1; transform: none; }
 
 /* ---------- Concept screens (fictional sample businesses) ---------- */
 .mk { width: 100%; height: 100%; padding: 1.1em 1.3em; display: flex; flex-direction: column; gap: .9em; font-family: Inter, system-ui, sans-serif; overflow: hidden; }

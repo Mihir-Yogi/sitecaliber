@@ -299,7 +299,7 @@ body.dk-locked { overflow: hidden; }
 }
 .dk-sheet-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px clamp(18px, 3vw, 28px); border-bottom: 1px solid var(--line); }
 .dk-sheet-top h2 { font-size: 20px; font-weight: 500; letter-spacing: -0.03em; }
-.dk-sheet-body { flex: 1; overflow: auto; overscroll-behavior: contain; padding: 22px clamp(18px, 3vw, 28px) 28px; display: grid; gap: 22px; align-content: start; }
+.dk-sheet-body { flex: 1; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; padding: 22px clamp(18px, 3vw, 28px) 28px; display: grid; gap: 22px; align-content: start; }
 .dk-sheet-body > * { min-width: 0; }
 .dk-sheet-foot {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px clamp(18px, 3vw, 28px) calc(14px + env(safe-area-inset-bottom));
@@ -407,8 +407,9 @@ body.dk-locked { overflow: hidden; }
 }
 
 /* ---------- Wall framing (Framer.jsx) ---------- */
-.dk-framer { gap: 18px; }
-.dk-fgroup { display: grid; gap: 8px; min-width: 0; }
+.dk-framer { gap: 18px; grid-template-columns: minmax(0, 1fr); }
+.dk-framer > *, .dk-fgroup > * { min-width: 0; max-width: 100%; }
+.dk-fgroup { display: grid; gap: 8px; min-width: 0; grid-template-columns: minmax(0, 1fr); }
 .dk-sublabel { font-size: 14px; font-weight: 600; color: var(--ink); }
 .dk-frames { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 20px; }
 .dk-frame { display: grid; gap: 8px; max-width: 100%; margin: 0; }
@@ -426,11 +427,15 @@ body.dk-locked { overflow: hidden; }
 .dk-zoom input { flex: 1 1 140px; max-width: 260px; accent-color: var(--ink); }
 .dk-zoom span { min-width: 3.5em; color: var(--sub); }
 .dk-hide { display: none; }
-.dk-wall { overflow-x: auto; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--soft); }
+.dk-wall { position: relative; overflow: hidden; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--soft); }
 .dk-wall.is-phone { max-width: 300px; }
 .dk-wall-row { display: flex; width: max-content; }
 .dk-wall-col { display: flex; flex-direction: column; flex: none; }
 .dk-wall-tile { position: relative; overflow: hidden; min-height: 0; border-radius: 3px; background: #fff; opacity: .45; }
 .dk-wall-tile.is-me { opacity: 1; outline: 2px solid var(--ink); outline-offset: 1px; }
-.dk-framer .dk-seg { border-radius: 22px; }
+/* Fixed, even grids: the buttons never rearrange when a choice changes. */
+.dk-seg-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); justify-self: stretch; border-radius: 18px; }
+.dk-seg-grid.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.dk-seg-grid .dk-seg-b { padding: 8px 6px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dk-wall-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+@media (max-width: 420px) { .dk-seg-grid .dk-seg-b { padding: 8px 2px; font-size: 13px; } }

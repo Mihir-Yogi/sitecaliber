@@ -2,6 +2,8 @@
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body, #root { height: 100%; }
+/* Nothing ever pushes the page sideways; the project wall still drags inside its own frame. */
+html, body { overflow-x: clip; }
 body {
   background: var(--bg);
   color: var(--ink);
